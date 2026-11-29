@@ -1,0 +1,2243 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NewChat — Interactive 3D Logo & Super Chat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #030712;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            z-index: 1;
+        }
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+        .glass-btn {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+        }
+        .glass-panel {
+            background: rgba(11, 17, 32, 0.92);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+        }
+        .wa-chat-bg {
+            background-color: #0b141a;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.28);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="text-slate-100">
+
+    <!-- 3D Three.js Canvas -->
+    <div id="canvas-container"></div>
+
+    <!-- Top Right Action Stack (Settings -> Create Account -> Chat) -->
+    <div class="fixed top-4 right-4 z-30 flex flex-col items-end gap-2.5">
+        <!-- 1. Settings Button -->
+        <button id="open-settings-btn" type="button"
+            class="glass-btn hover:border-sky-400/60 text-white px-4 py-2.5 rounded-2xl flex items-center gap-2.5 text-sm font-semibold transition-all active:scale-95 cursor-pointer">
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+            </svg>
+            <span id="settings-btn-label">Баптаулар</span>
+        </button>
+
+        <!-- 2. Create Account Button -->
+        <button id="open-account-btn" type="button"
+            class="glass-btn hover:border-amber-400/60 text-white px-4 py-2.5 rounded-2xl flex items-center gap-2.5 text-sm font-semibold transition-all active:scale-95 cursor-pointer">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+            </svg>
+            <span id="account-btn-label">Аккаунт жасау</span>
+        </button>
+
+        <!-- 3. Chat (WhatsApp + Telegram + Zoom) Button -->
+        <button id="open-workspace-btn" type="button"
+            class="glass-btn hover:border-emerald-400/60 text-white px-4 py-2.5 rounded-2xl flex items-center gap-2.5 text-sm font-semibold transition-all active:scale-95 cursor-pointer">
+            <img id="top-user-avatar" src="https://placehold.co/40x40/00a884/111b21?text=NC" alt="Avatar"
+                class="hidden w-6 h-6 rounded-full object-cover border border-emerald-400">
+            <svg id="top-chat-icon" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+            <span id="workspace-btn-label">Чат</span>
+            <span id="top-user-name-badge" class="hidden text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full font-medium"></span>
+        </button>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 1: SETTINGS (DAY/NIGHT + KZ/RUS/ENG) -->
+    <!-- ========================================== -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="glass-panel w-full max-w-sm rounded-3xl p-5 sm:p-6 text-slate-100 space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-700/70 pb-3">
+                <h2 id="settings-modal-title" class="text-lg font-bold text-white">Баптаулар</h2>
+                <button id="close-settings-btn" type="button"
+                    class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Day / Night Galaxy Mode -->
+            <div class="space-y-2">
+                <label id="theme-section-label" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    Галактика режимі (Күн / Түн)
+                </label>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button id="theme-night-btn" type="button"
+                        class="py-2.5 px-3 rounded-2xl border border-sky-400 bg-sky-500/20 text-sky-300 font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer">
+                        <span>🌙</span>
+                        <span id="night-btn-text">Түн (Ай)</span>
+                    </button>
+                    <button id="theme-day-btn" type="button"
+                        class="py-2.5 px-3 rounded-2xl border border-slate-700 bg-slate-800/70 text-slate-300 font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer">
+                        <span>☀️</span>
+                        <span id="day-btn-text">Күн (Күн)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Language Switcher (KZ / RUS / ENGL) -->
+            <div class="space-y-2">
+                <label id="lang-section-label" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    Интерфейс тілі
+                </label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button data-lang="kz" type="button"
+                        class="lang-btn py-2.5 rounded-2xl border border-sky-400 bg-sky-500/20 text-sky-300 font-bold text-xs sm:text-sm transition-all cursor-pointer">
+                        KZ
+                    </button>
+                    <button data-lang="rus" type="button"
+                        class="lang-btn py-2.5 rounded-2xl border border-slate-700 bg-slate-800/70 text-slate-300 font-bold text-xs sm:text-sm transition-all cursor-pointer">
+                        RUS
+                    </button>
+                    <button data-lang="engl" type="button"
+                        class="lang-btn py-2.5 rounded-2xl border border-slate-700 bg-slate-800/70 text-slate-300 font-bold text-xs sm:text-sm transition-all cursor-pointer">
+                        ENGL
+                    </button>
+                </div>
+            </div>
+
+            <!-- Auto Rotation Speed -->
+            <div class="space-y-2">
+                <div class="flex justify-between text-xs text-slate-400 font-semibold">
+                    <span id="speed-label">Айналу жылдамдығы</span>
+                    <span id="speed-value-text" class="text-sky-400">1.0x</span>
+                </div>
+                <input id="rotation-speed-slider" type="range" min="0" max="3" step="0.1" value="1"
+                    class="w-full accent-sky-400 cursor-pointer">
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 2: CREATE ACCOUNT (REGISTRATION)     -->
+    <!-- ========================================== -->
+    <div id="account-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+        <div class="glass-panel w-full max-w-md rounded-3xl p-5 sm:p-6 text-slate-100">
+            <div class="flex items-center justify-between border-b border-slate-700/70 pb-3 mb-4">
+                <h2 id="account-modal-title" class="text-lg font-bold text-white">Аккаунт жасау (Тіркелу)</h2>
+                <button id="close-account-btn" type="button"
+                    class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <form id="register-form" class="space-y-4">
+                <!-- Avatar Upload -->
+                <div class="flex items-center gap-4 bg-slate-900/80 p-3 rounded-2xl border border-slate-700/70">
+                    <img id="reg-avatar-preview" src="https://placehold.co/96x96/0ea5e9/ffffff?text=NC" alt="Avatar"
+                        class="w-16 h-16 rounded-full object-cover border-2 border-sky-400 shrink-0">
+                    <div class="space-y-1.5">
+                        <label id="reg-avatar-label" class="block text-xs font-semibold text-slate-300">Профиль фотосы (Аватар)</label>
+                        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 text-xs font-semibold cursor-pointer transition-all">
+                            <span>📷</span>
+                            <span id="reg-upload-btn-text">Фото таңдау</span>
+                            <input id="reg-avatar-input" type="file" accept="image/*" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Full Name -->
+                <div class="space-y-1">
+                    <label id="reg-name-label" class="block text-xs font-semibold text-slate-300">Аты-жөніңіз</label>
+                    <input id="reg-name-input" type="text" required placeholder="Мысалы: Әлихан Нұрланұлы"
+                        class="w-full bg-slate-900/90 border border-slate-700 focus:border-sky-400 rounded-2xl px-4 py-2.5 text-sm text-white outline-none">
+                </div>
+
+                <!-- Phone Number -->
+                <div class="space-y-1">
+                    <label id="reg-phone-label" class="block text-xs font-semibold text-slate-300">Телефон нөміріңіз</label>
+                    <div class="flex items-center bg-slate-900/90 border border-slate-700 focus-within:border-sky-400 rounded-2xl overflow-hidden">
+                        <span class="px-3.5 py-2.5 bg-slate-800 text-sky-400 font-bold text-sm border-r border-slate-700">+7</span>
+                        <input id="reg-phone-input" type="tel" required placeholder="(700) 123-45-67"
+                            class="w-full bg-transparent px-3.5 py-2.5 text-sm text-white outline-none">
+                    </div>
+                </div>
+
+                <!-- Password -->
+                <div class="space-y-1">
+                    <label id="reg-pass-label" class="block text-xs font-semibold text-slate-300">Құпия сөз</label>
+                    <input id="reg-pass-input" type="password" required minlength="4" placeholder="••••••••"
+                        class="w-full bg-slate-900/90 border border-slate-700 focus:border-sky-400 rounded-2xl px-4 py-2.5 text-sm text-white outline-none">
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button id="reg-submit-btn" type="submit"
+                        class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-400 hover:to-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg transition-all active:scale-98 cursor-pointer">
+                        Тіркелу және сақтау
+                    </button>
+                    <button id="logout-account-btn" type="button" title="Аккаунттан шығу"
+                        class="hidden px-4 py-3 rounded-2xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 font-bold text-sm transition-all cursor-pointer">
+                        🚪
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- MODAL 3: SUPER CHAT (WHATSAPP + TELEGRAM + ZOOM + MEDIA VAULT) -->
+    <!-- ============================================================== -->
+    <div id="workspace-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-md">
+        <div class="w-full max-w-6xl h-[92vh] sm:h-[86vh] rounded-3xl overflow-hidden border border-[#2a3942] bg-[#111b21] shadow-2xl flex flex-col">
+
+            <!-- Top Unified Super-App Header -->
+            <div class="bg-[#202c33] px-3 sm:px-5 py-2.5 border-b border-[#2a3942] flex flex-wrap items-center justify-between gap-2">
+                <!-- User Profile Info -->
+                <div class="flex items-center gap-2.5">
+                    <img id="ws-user-avatar" src="https://placehold.co/80x80/00a884/111b21?text=NC" alt="User"
+                        class="w-9 h-9 rounded-full object-cover border border-[#00a884]">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span id="ws-user-name" class="text-sm font-bold text-[#e9edef]">Қонақ</span>
+                            <span class="w-2 h-2 rounded-full bg-[#00a884]"></span>
+                        </div>
+                        <p id="ws-user-phone" class="text-[11px] text-[#8696a0]">NewChat • WhatsApp • Telegram • Zoom</p>
+                    </div>
+                </div>
+
+                <!-- Main Mode Switcher Tabs: Chats (WA+TG) | Zoom Conference | Photo/Video Vault -->
+                <div class="flex items-center bg-[#111b21] p-1 rounded-2xl border border-[#2a3942] gap-1">
+                    <button id="tab-chats-btn" type="button"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#00a884] text-[#111b21] transition-all cursor-pointer flex items-center gap-1.5">
+                        <span>💬</span>
+                        <span id="tab-chats-text">Чаттар (WA / TG)</span>
+                    </button>
+                    <button id="tab-zoom-btn" type="button"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#aebac1] hover:text-white transition-all cursor-pointer flex items-center gap-1.5">
+                        <span>🎥</span>
+                        <span id="tab-zoom-text">Zoom</span>
+                    </button>
+                    <button id="tab-vault-btn" type="button"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#aebac1] hover:text-white transition-all cursor-pointer flex items-center gap-1.5">
+                        <span>🖼️</span>
+                        <span id="tab-vault-text">Қойма</span>
+                    </button>
+                </div>
+
+                <!-- Close Workspace Button -->
+                <button id="close-workspace-btn" type="button"
+                    class="w-9 h-9 rounded-full bg-[#2a3942] hover:bg-rose-600/80 text-white flex items-center justify-center transition-colors cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <!-- ================================================ -->
+            <!-- SECTION A: WHATSAPP + TELEGRAM UNIFIED MESSENGER -->
+            <!-- ================================================ -->
+            <div id="section-chats" class="flex-1 flex overflow-hidden">
+                <!-- Left Sidebar: Network ID + Filter + Contact List -->
+                <div id="wa-sidebar" class="w-full md:w-80 lg:w-96 border-r border-[#222e35] bg-[#111b21] flex flex-col shrink-0">
+                    <!-- Platform Filter Pills (All / WhatsApp / Telegram) -->
+                    <div class="px-3 pt-2.5 pb-1.5 flex items-center gap-1.5 bg-[#111b21]">
+                        <button data-filter="all" type="button"
+                            class="filter-pill px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#00a884]/20 text-[#00a884] border border-[#00a884]/40 cursor-pointer">
+                            Барлығы
+                        </button>
+                        <button data-filter="wa" type="button"
+                            class="filter-pill px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#202c33] text-[#8696a0] hover:text-white cursor-pointer">
+                            WhatsApp
+                        </button>
+                        <button data-filter="tg" type="button"
+                            class="filter-pill px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#202c33] text-[#8696a0] hover:text-sky-400 cursor-pointer">
+                            Telegram
+                        </button>
+                    </div>
+
+                    <!-- Search & Live Network ID Bar -->
+                    <div class="p-2.5 bg-[#111b21] border-b border-[#222e35] space-y-2">
+                        <!-- My Live Network ID Banner -->
+                        <div class="flex items-center justify-between gap-2 bg-[#182229] border border-[#2a3942] rounded-xl px-2.5 py-1.5">
+                            <div class="min-w-0">
+                                <span id="my-peer-label" class="text-[10px] text-[#8696a0] block">Менің желілік ID (басқа адамға беріңіз):</span>
+                                <span id="my-peer-id-text" class="text-xs font-mono font-bold text-[#00a884] truncate block">Қосылуда...</span>
+                            </div>
+                            <button id="copy-my-peer-id-btn" type="button"
+                                class="px-2.5 py-1 rounded-lg bg-[#2a3942] hover:bg-[#374248] text-white text-[11px] font-bold cursor-pointer shrink-0">
+                                📋 ID
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <div class="flex-1 flex items-center bg-[#202c33] rounded-xl px-3 py-1.5">
+                                <svg class="w-4 h-4 text-[#8696a0] mr-2 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                                </svg>
+                                <input id="wa-search-input" type="text" placeholder="Іздеу..."
+                                    class="w-full bg-transparent text-xs sm:text-sm text-[#e9edef] placeholder-[#8696a0] outline-none">
+                            </div>
+                            <button id="wa-toggle-add-contact-btn" type="button" title="Жаңа контакт қосу"
+                                class="bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] font-bold w-9 h-9 rounded-xl flex items-center justify-center text-lg transition-colors cursor-pointer shrink-0">
+                                +
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Inline Add New Contact / Remote Peer Form -->
+                    <form id="wa-add-contact-form" class="hidden p-3 bg-[#182229] border-b border-[#222e35] space-y-2">
+                        <div class="grid grid-cols-2 gap-1.5 text-xs">
+                            <label class="flex items-center gap-1.5 bg-[#202c33] px-2.5 py-1.5 rounded-lg cursor-pointer text-[#e9edef]">
+                                <input type="radio" name="threadType" value="wa" checked class="accent-[#00a884]">
+                                <span>💬 WhatsApp</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 bg-[#202c33] px-2.5 py-1.5 rounded-lg cursor-pointer text-sky-300">
+                                <input type="radio" name="threadType" value="tg" class="accent-sky-400">
+                                <span>✈️ Telegram</span>
+                            </label>
+                        </div>
+                        <input id="wa-new-contact-name" type="text" required placeholder="Аты-жөні немесе Арна аты"
+                            class="w-full bg-[#202c33] border border-[#2a3942] rounded-xl px-3 py-1.5 text-xs text-[#e9edef] outline-none">
+                        <div class="flex items-center gap-2">
+                            <input id="wa-new-contact-phone" type="text" required placeholder="Досыңыздың ID-і (мысалы: NC-4821)"
+                                class="flex-1 bg-[#202c33] border border-[#2a3942] rounded-xl px-3 py-1.5 text-xs text-[#e9edef] outline-none">
+                            <button id="wa-save-contact-btn" type="submit"
+                                class="bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] font-bold px-3 py-1.5 rounded-xl text-xs cursor-pointer">
+                                OK
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Thread List -->
+                    <div id="wa-contact-list" class="flex-1 overflow-y-auto divide-y divide-[#222e35]/60"></div>
+                </div>
+
+                <!-- Right Conversation Pane -->
+                <div id="wa-conversation-pane" class="hidden md:flex flex-1 flex-col wa-chat-bg">
+                    <!-- Active Chat Header -->
+                    <div class="bg-[#202c33] px-3 sm:px-4 py-2.5 border-b border-[#222e35] flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <button id="wa-mobile-back-btn" type="button"
+                                class="md:hidden text-[#aebac1] hover:text-white p-1.5 rounded-lg bg-[#2a3942] cursor-pointer">
+                                ←
+                            </button>
+                            <img id="active-chat-avatar" src="https://placehold.co/80x80/00a884/111b21?text=S" alt="Chat"
+                                class="w-9 h-9 rounded-full object-cover">
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <h3 id="active-chat-name" class="text-sm font-bold text-[#e9edef]">Сақталған хабарламалар</h3>
+                                    <span id="active-chat-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-[#00a884]/20 text-[#00a884] font-bold">WA</span>
+                                </div>
+                                <p id="active-chat-status" class="text-[11px] text-[#00a884]">желіде</p>
+                            </div>
+                        </div>
+
+                        <!-- Call & Quick Zoom Actions -->
+                        <div class="flex items-center gap-1.5 sm:gap-2">
+                            <button id="btn-clear-chat" type="button" title="Чатты тазарту"
+                                class="p-2 rounded-xl bg-[#2a3942] hover:bg-rose-600 text-[#e9edef] transition-colors cursor-pointer">
+                                🧹
+                            </button>
+                            <button id="btn-audio-call" type="button" title="Аудио звонок"
+                                class="p-2 rounded-xl bg-[#2a3942] hover:bg-[#00a884] hover:text-[#111b21] text-[#e9edef] transition-colors cursor-pointer">
+                                📞
+                            </button>
+                            <button id="btn-video-call" type="button" title="Видео звонок"
+                                class="p-2 rounded-xl bg-[#2a3942] hover:bg-[#00a884] hover:text-[#111b21] text-[#e9edef] transition-colors cursor-pointer">
+                                📹
+                            </button>
+                            <button id="btn-quick-zoom" type="button" title="Zoom конференция"
+                                class="px-2.5 py-1.5 rounded-xl bg-sky-600/25 hover:bg-sky-500 text-sky-300 hover:text-white border border-sky-500/40 text-xs font-bold transition-colors cursor-pointer">
+                                Zoom
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Messages Scroll Area -->
+                    <div id="wa-messages-container" class="flex-1 overflow-y-auto p-3 sm:p-5 space-y-2.5"></div>
+
+                    <!-- Quick Emoji Bar -->
+                    <div id="wa-emoji-bar" class="bg-[#182229] px-3 py-1.5 border-t border-[#222e35] flex items-center gap-1.5 overflow-x-auto">
+                        <button type="button" data-emoji="😊" class="quick-emoji-btn px-2 py-0.5 rounded-lg hover:bg-[#2a3942] text-sm cursor-pointer">😊</button>
+                        <button type="button" data-emoji="😂" class="quick-emoji-btn px-2 py-0.5 rounded-lg hover:bg-[#2a3942] text-sm cursor-pointer">😂</button>
+                        <button type="button" data-emoji="❤️" class="quick-emoji-btn px-2 py-0.5 rounded-lg hover:bg-[#2a3942] text-sm cursor-pointer">❤️</button>
+                        <button type="button" data-emoji="👍" class="quick-emoji-btn px-2 py-0.5 rounded-lg hover:bg-[#2a3942] text-sm cursor-pointer">👍</button>
+                        <button type="button" data-emoji="🔥" class="quick-emoji-btn px-2 py-0.5 rounded-lg hover:bg-[#2a3942] text-sm cursor-pointer">🔥</button>
+                        <button type="button" data-emoji="🎉" class="quick-emoji-btn px-2 py-0.5 rounded-lg hover:bg-[#2a3942] text-sm cursor-pointer">🎉</button>
+                        <button type="button" data-emoji="🙏" class="quick-emoji-btn px-2 py-0.5 rounded-lg hover:bg-[#2a3942] text-sm cursor-pointer">🙏</button>
+                    </div>
+
+                    <!-- Bottom Message Composer -->
+                    <form id="wa-message-form" class="bg-[#202c33] px-3 py-2.5 border-t border-[#222e35] flex items-center gap-2">
+                        <label title="Фото немесе видео жіберу"
+                            class="p-2 rounded-xl bg-[#2a3942] hover:bg-[#374248] text-[#aebac1] hover:text-white cursor-pointer transition-colors shrink-0">
+                            📎
+                            <input id="chat-media-input" type="file" accept="image/*,video/*" class="hidden">
+                        </label>
+                        <button id="wa-voice-record-btn" type="button" title="Дауыстық хабарлама жазу"
+                            class="p-2 rounded-xl bg-[#2a3942] hover:bg-emerald-600 text-[#aebac1] hover:text-white transition-colors shrink-0 cursor-pointer">
+                            🎤
+                        </button>
+                        <input id="wa-message-input" type="text" autocomplete="off" placeholder="Хабарлама жазыңыз..."
+                            class="flex-1 bg-[#2a3942] text-sm text-[#e9edef] placeholder-[#8696a0] rounded-2xl px-4 py-2.5 outline-none">
+                        <button type="submit"
+                            class="bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] font-bold px-4 py-2.5 rounded-2xl text-sm transition-colors cursor-pointer shrink-0">
+                            ➤
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ================================================ -->
+            <!-- SECTION B: ZOOM VIDEO CONFERENCE ROOM            -->
+            <!-- ================================================ -->
+            <div id="section-zoom" class="hidden flex-1 flex flex-col lg:flex-row bg-[#0b101b] overflow-hidden">
+                <!-- Video Stage -->
+                <div class="flex-1 flex flex-col p-3 sm:p-5 justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                        <div>
+                            <h3 id="zoom-room-title" class="text-sm sm:text-base font-bold text-white">NewChat Zoom Бейнеконференция залы</h3>
+                            <p id="zoom-room-id" class="text-xs text-sky-400 font-mono">ID: 849-201-360</p>
+                        </div>
+                        <button id="zoom-copy-link-btn" type="button"
+                            class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 text-xs font-semibold cursor-pointer">
+                            🔗 <span id="zoom-copy-text">Сілтемені көшіру</span>
+                        </button>
+                    </div>
+
+                    <!-- Participants Grid -->
+                    <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 my-3 overflow-y-auto">
+                        <!-- Local Camera Tile -->
+                        <div class="relative rounded-2xl bg-slate-900 border border-sky-500/40 overflow-hidden flex items-center justify-center min-h-[180px]">
+                            <video id="zoom-local-video" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+                            <div id="zoom-local-placeholder" class="flex flex-col items-center gap-2 p-4 text-center">
+                                <img id="zoom-self-avatar" src="https://placehold.co/96x96/0ea5e9/ffffff?text=ME" alt="Me"
+                                    class="w-16 h-16 rounded-full object-cover border-2 border-sky-400">
+                                <span id="zoom-self-name" class="text-xs font-bold text-white">Сіз (Ұйымдастырушы)</span>
+                            </div>
+                            <span class="absolute bottom-2.5 left-2.5 bg-black/65 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white">
+                                🎙️ <span id="zoom-tile-badge">Сіз</span>
+                            </span>
+                        </div>
+
+                        <!-- Screen Share / Guest Stage Tile -->
+                        <div class="relative rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden flex flex-col items-center justify-center min-h-[180px] p-4 text-center">
+                            <video id="zoom-screen-video" autoplay playsinline muted class="hidden w-full h-full object-contain bg-black"></video>
+                            <div id="zoom-guest-placeholder" class="space-y-2">
+                                <div class="w-14 h-14 mx-auto rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-2xl">
+                                    🖥️
+                                </div>
+                                <p id="zoom-waiting-text" class="text-xs text-slate-400 max-w-xs">
+                                    Камераны қосыңыз немесе «Экран бөлісу» батырмасын басып көрсетілімді бастаңыз
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Zoom Bottom Controls -->
+                    <div class="flex flex-wrap items-center justify-center gap-2.5 pt-3 border-t border-slate-800">
+                        <button id="zoom-toggle-mic-btn" type="button"
+                            class="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer">
+                            🎙️ <span id="zoom-mic-label">Микрофон</span>
+                        </button>
+                        <button id="zoom-toggle-cam-btn" type="button"
+                            class="px-4 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">
+                            📹 <span id="zoom-cam-label">Камераны қосу</span>
+                        </button>
+                        <button id="zoom-share-screen-btn" type="button"
+                            class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
+                            🖥️ <span id="zoom-screen-label">Экран бөлісу</span>
+                        </button>
+                        <button id="zoom-leave-btn" type="button"
+                            class="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">
+                            🚪 <span id="zoom-leave-label">Шығу</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Zoom In-Meeting Side Chat -->
+                <div class="w-full lg:w-80 border-t lg:border-t-0 lg:border-l border-slate-800 bg-[#111827] flex flex-col h-56 lg:h-auto">
+                    <div class="px-4 py-2.5 border-b border-slate-800 text-xs font-bold text-slate-300">
+                        💬 <span id="zoom-chat-header">Конференция чаты</span>
+                    </div>
+                    <div id="zoom-chat-messages" class="flex-1 overflow-y-auto p-3 space-y-2 text-xs"></div>
+                    <form id="zoom-chat-form" class="p-2.5 border-t border-slate-800 flex gap-2">
+                        <input id="zoom-chat-input" type="text" placeholder="Бәріне жазу..."
+                            class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white outline-none">
+                        <button type="submit" class="px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs cursor-pointer">
+                            OK
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ================================================ -->
+            <!-- SECTION C: PERSONAL PHOTO & VIDEO VAULT          -->
+            <!-- ================================================ -->
+            <div id="section-vault" class="hidden flex-1 flex flex-col bg-[#0b141a] p-4 sm:p-6 overflow-y-auto">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#222e35]">
+                    <div>
+                        <h3 id="vault-title" class="text-base sm:text-lg font-bold text-white">Жеке Фото және Видео қоймасы</h3>
+                        <p id="vault-subtitle" class="text-xs text-[#8696a0]">Маңызды суреттер мен бейнежазбаларды сақтау орны</p>
+                    </div>
+                    <label class="px-4 py-2.5 rounded-2xl bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] font-bold text-xs sm:text-sm cursor-pointer transition-all flex items-center gap-2">
+                        <span>➕</span>
+                        <span id="vault-upload-btn-text">Фото / Видео қосу</span>
+                        <input id="vault-file-input" type="file" accept="image/*,video/*" multiple class="hidden">
+                    </label>
+                </div>
+
+                <div id="vault-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 mt-4"></div>
+                <p id="vault-empty-text" class="text-center text-sm text-[#8696a0] my-auto py-12">
+                    Әзірге сақталған фото немесе видео жоқ. Жоғарыдағы батырма арқылы жүктеңіз.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====================================================== -->
+    <!-- OVERLAY: ACTIVE REAL-TIME AUDIO / VIDEO CALL SCREEN    -->
+    <!-- ====================================================== -->
+    <div id="active-call-overlay" class="hidden fixed inset-0 z-50 bg-[#0b141a]/95 backdrop-blur-xl flex flex-col items-center justify-between p-6 text-white">
+        <div class="text-center space-y-1 mt-4">
+            <span id="call-type-badge" class="px-3 py-1 rounded-full bg-[#00a884]/20 text-[#00a884] text-xs font-bold">📞 Аудио қоңырау</span>
+            <h2 id="call-caller-name" class="text-xl sm:text-2xl font-bold mt-2">Қоңырау</h2>
+            <p id="call-timer-text" class="text-sm font-mono text-[#8696a0]">00:00</p>
+            <p id="call-status-text" class="text-xs text-emerald-400">Байланыс орнатылды</p>
+        </div>
+
+        <div class="flex-1 w-full flex flex-col items-center justify-center my-4 relative">
+            <!-- Remote Peer Video (Full) + Local Self Video (Corner PiP) -->
+            <div id="call-video-stage" class="hidden relative w-full max-w-2xl h-64 sm:h-80 rounded-2xl overflow-hidden border border-[#2a3942] bg-black shadow-2xl">
+                <video id="call-remote-video" autoplay playsinline class="w-full h-full object-cover bg-slate-950"></video>
+                <video id="call-local-video" autoplay playsinline muted
+                    class="absolute bottom-3 right-3 w-28 sm:w-36 h-20 sm:h-24 rounded-xl object-cover border-2 border-[#00a884] bg-black shadow-lg"></video>
+            </div>
+
+            <div id="call-audio-avatar-box" class="flex flex-col items-center gap-3">
+                <div class="w-28 h-28 rounded-full bg-[#00a884]/20 border-2 border-[#00a884] flex items-center justify-center text-4xl animate-pulse">
+                    👤
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3 mb-4">
+            <button id="accept-incoming-call-btn" type="button"
+                class="hidden px-5 py-2.5 rounded-2xl bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] text-xs sm:text-sm font-bold shadow-lg cursor-pointer animate-bounce">
+                📞 <span id="accept-call-text">Жауап беру</span>
+            </button>
+            <button id="toggle-mic-btn" type="button"
+                class="px-4 py-2.5 rounded-2xl bg-[#202c33] hover:bg-[#2a3942] text-white text-xs sm:text-sm font-semibold border border-[#2a3942] cursor-pointer">
+                🎙️ <span id="mute-btn-text">Микрофон</span>
+            </button>
+            <button id="end-call-btn" type="button"
+                class="px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold shadow-lg cursor-pointer">
+                📵 <span id="end-call-text">Аяқтау</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification (No alert() used) -->
+    <div id="toast-banner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-sky-400/50 text-white text-xs sm:text-sm font-semibold shadow-2xl"></div>
+
+    <!-- Lightbox Modal for Vault Media Preview -->
+    <div id="vault-lightbox" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center p-4">
+        <button id="close-vault-lightbox" type="button"
+            class="absolute top-4 right-4 w-10 h-10 rounded-full bg-slate-800 hover:bg-rose-600 text-white font-bold flex items-center justify-center cursor-pointer">
+            ✕
+        </button>
+        <div id="vault-lightbox-content" class="max-w-4xl max-h-[82vh] w-full flex items-center justify-center"></div>
+    </div>
+
+    <script>
+        (function () {
+            // ==========================================
+            // 1. THREE.JS 3D NEWCHAT LOGO & GALAXY SCENE
+            // ==========================================
+            let scene, camera, renderer;
+            let logoGroup, orbitGroup1, orbitGroup2, coreSphere, celestialGroup, sunCorona;
+            let isDayMode = false;
+            let autoRotateSpeed = 1.0;
+
+            // Pointer drag rotation state
+            let isDragging = false;
+            let prevPointerX = 0;
+            let prevPointerY = 0;
+            let velX = 0;
+            let velY = 0;
+
+            function createNewChatPlaqueTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 640;
+                canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+
+                ctx.clearRect(0, 0, 640, 256);
+
+                // Glowing emerald/cyan glass backing
+                const grad = ctx.createLinearGradient(0, 0, 640, 256);
+                grad.addColorStop(0, 'rgba(6, 78, 59, 0.85)');
+                grad.addColorStop(0.5, 'rgba(14, 116, 144, 0.9)');
+                grad.addColorStop(1, 'rgba(6, 78, 59, 0.85)');
+
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.roundRect(24, 38, 592, 180, 34);
+                ctx.fill();
+
+                ctx.lineWidth = 6;
+                ctx.strokeStyle = '#67e8f9';
+                ctx.stroke();
+
+                // Crisp glowing NewChat typography
+                ctx.font = '800 96px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.shadowColor = '#38bdf8';
+                ctx.shadowBlur = 24;
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText('NewChat', 320, 130);
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.needsUpdate = true;
+                return tex;
+            }
+
+            function createCelestialTexture(isSun) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+
+                const grad = ctx.createRadialGradient(200, 180, 30, 256, 256, 256);
+                if (isSun) {
+                    grad.addColorStop(0, '#fef08a');
+                    grad.addColorStop(0.45, '#f59e0b');
+                    grad.addColorStop(0.85, '#ea580c');
+                    grad.addColorStop(1, '#9a3412');
+                } else {
+                    grad.addColorStop(0, '#f8fafc');
+                    grad.addColorStop(0.55, '#cbd5e1');
+                    grad.addColorStop(0.85, '#94a3b8');
+                    grad.addColorStop(1, '#475569');
+                }
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 512, 512);
+
+                // Craters / Solar flares texture circles
+                for (let i = 0; i < 36; i++) {
+                    const x = (Math.sin(i * 78.233) * 0.5 + 0.5) * 512;
+                    const y = (Math.cos(i * 45.164) * 0.5 + 0.5) * 512;
+                    const r = 8 + (i % 6) * 7;
+                    ctx.beginPath();
+                    ctx.arc(x, y, r, 0, Math.PI * 2);
+                    ctx.fillStyle = isSun ? 'rgba(254, 240, 138, 0.22)' : 'rgba(71, 85, 105, 0.28)';
+                    ctx.fill();
+                }
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.needsUpdate = true;
+                return tex;
+            }
+
+            function initThreeScene() {
+                const container = document.getElementById('canvas-container');
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x04091a);
+
+                camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+                camera.position.set(0, 1.4, 9.5);
+                camera.lookAt(0, 0, 0);
+
+                renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                container.appendChild(renderer.domElement);
+
+                // Lights
+                const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+                scene.add(ambientLight);
+
+                const dirLight1 = new THREE.DirectionalLight(0x38bdf8, 1.4);
+                dirLight1.position.set(5, 8, 6);
+                scene.add(dirLight1);
+
+                const dirLight2 = new THREE.DirectionalLight(0xfbbf24, 1.2);
+                dirLight2.position.set(-6, -4, 5);
+                scene.add(dirLight2);
+
+                // Galaxy Starfield
+                const starCount = 1400;
+                const starPos = new Float32Array(starCount * 3);
+                for (let i = 0; i < starCount * 3; i++) {
+                    starPos[i] = (Math.random() - 0.5) * 90;
+                }
+                const starGeo = new THREE.BufferGeometry();
+                starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+                const starMat = new THREE.PointsMaterial({ color: 0xe0f2fe, size: 0.16, transparent: true, opacity: 0.85 });
+                const stars = new THREE.Points(starGeo, starMat);
+                scene.add(stars);
+
+                // Celestial Body (Moon in Night mode, Sun in Day mode) in Top Right Galaxy Background
+                celestialGroup = new THREE.Group();
+                celestialGroup.position.set(4.6, 2.7, -6.5);
+                const bodyGeo = new THREE.SphereGeometry(1.45, 32, 32);
+                const bodyMat = new THREE.MeshStandardMaterial({
+                    map: createCelestialTexture(false),
+                    roughness: 0.65,
+                    metalness: 0.1
+                });
+                const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+                bodyMesh.name = 'celestialBody';
+                celestialGroup.add(bodyMesh);
+
+                // Outer Glow Halo
+                const coronaGeo = new THREE.RingGeometry(1.5, 2.35, 48);
+                const coronaMat = new THREE.MeshBasicMaterial({
+                    color: 0x38bdf8,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.25
+                });
+                sunCorona = new THREE.Mesh(coronaGeo, coronaMat);
+                celestialGroup.add(sunCorona);
+                scene.add(celestialGroup);
+
+                // Bottom 3D Glowing Podium / Pedestal
+                const podiumGroup = new THREE.Group();
+                podiumGroup.position.set(0, -2.55, 0);
+
+                const baseDiscGeo = new THREE.CylinderGeometry(2.7, 3.2, 0.28, 64);
+                const baseDiscMat = new THREE.MeshStandardMaterial({
+                    color: 0x09111e,
+                    metalness: 0.85,
+                    roughness: 0.25
+                });
+                const baseDisc = new THREE.Mesh(baseDiscGeo, baseDiscMat);
+                podiumGroup.add(baseDisc);
+
+                const outerNeonRing = new THREE.Mesh(
+                    new THREE.TorusGeometry(2.55, 0.035, 16, 80),
+                    new THREE.MeshBasicMaterial({ color: 0x67e8f9 })
+                );
+                outerNeonRing.rotation.x = Math.PI / 2;
+                outerNeonRing.position.y = 0.16;
+                podiumGroup.add(outerNeonRing);
+
+                const innerGoldRing = new THREE.Mesh(
+                    new THREE.TorusGeometry(2.05, 0.03, 16, 80),
+                    new THREE.MeshBasicMaterial({ color: 0xfde047 })
+                );
+                innerGoldRing.rotation.x = Math.PI / 2;
+                innerGoldRing.position.y = 0.16;
+                podiumGroup.add(innerGoldRing);
+
+                scene.add(podiumGroup);
+
+                // Main Rotating 3D NewChat Logo Group
+                logoGroup = new THREE.Group();
+                logoGroup.position.set(0, 0.25, 0);
+                scene.add(logoGroup);
+
+                // Central Wireframe Cyan Sphere
+                const wireGeo = new THREE.IcosahedronGeometry(1.15, 2);
+                const wireMat = new THREE.MeshBasicMaterial({
+                    color: 0x38bdf8,
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.35
+                });
+                coreSphere = new THREE.Mesh(wireGeo, wireMat);
+                logoGroup.add(coreSphere);
+
+                // Double-sided NewChat Plaque so it reads cleanly from both sides
+                const plaqueTex = createNewChatPlaqueTexture();
+                const plaqueMat = new THREE.MeshBasicMaterial({
+                    map: plaqueTex,
+                    transparent: true,
+                    side: THREE.FrontSide
+                });
+                const frontPlaque = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 0.78), plaqueMat);
+                frontPlaque.position.z = 0.03;
+                logoGroup.add(frontPlaque);
+
+                const backPlaque = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 0.78), plaqueMat);
+                backPlaque.rotation.y = Math.PI;
+                backPlaque.position.z = -0.03;
+                logoGroup.add(backPlaque);
+
+                // Large Vertical Dual-Tone Gold/Cyan Ring
+                const mainRingGold = new THREE.Mesh(
+                    new THREE.TorusGeometry(2.15, 0.075, 24, 96),
+                    new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.85, roughness: 0.2 })
+                );
+                logoGroup.add(mainRingGold);
+
+                const mainRingSilver = new THREE.Mesh(
+                    new THREE.TorusGeometry(1.88, 0.055, 20, 96),
+                    new THREE.MeshStandardMaterial({ color: 0x7dd3fc, metalness: 0.8, roughness: 0.25 })
+                );
+                mainRingSilver.rotation.y = 0.45;
+                logoGroup.add(mainRingSilver);
+
+                // Crossed Atomic Orbits with Glowing Electron Spheres
+                orbitGroup1 = new THREE.Group();
+                const orbitGold = new THREE.Mesh(
+                    new THREE.TorusGeometry(1.75, 0.055, 20, 80),
+                    new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.2 })
+                );
+                orbitGroup1.add(orbitGold);
+
+                const electron1 = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.11, 16, 16),
+                    new THREE.MeshBasicMaterial({ color: 0xfde047 })
+                );
+                electron1.position.set(1.75, 0, 0);
+                orbitGroup1.add(electron1);
+                orbitGroup1.rotation.set(0.95, 0.45, 0.3);
+                logoGroup.add(orbitGroup1);
+
+                orbitGroup2 = new THREE.Group();
+                const orbitCyan = new THREE.Mesh(
+                    new THREE.TorusGeometry(1.75, 0.055, 20, 80),
+                    new THREE.MeshStandardMaterial({ color: 0x67e8f9, metalness: 0.8, roughness: 0.2 })
+                );
+                orbitGroup2.add(orbitCyan);
+
+                const electron2 = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.11, 16, 16),
+                    new THREE.MeshBasicMaterial({ color: 0xa5f3fc })
+                );
+                electron2.position.set(-1.75, 0, 0);
+                orbitGroup2.add(electron2);
+                orbitGroup2.rotation.set(-0.95, -0.45, -0.3);
+                logoGroup.add(orbitGroup2);
+
+                // Manual Mouse & Touch Drag Controls
+                const onPointerDown = (x, y) => {
+                    isDragging = true;
+                    prevPointerX = x;
+                    prevPointerY = y;
+                    velX = 0;
+                    velY = 0;
+                };
+                const onPointerMove = (x, y) => {
+                    if (!isDragging || !logoGroup) return;
+                    const dx = x - prevPointerX;
+                    const dy = y - prevPointerY;
+                    velX = dx * 0.008;
+                    velY = dy * 0.006;
+                    logoGroup.rotation.y += velX;
+                    logoGroup.rotation.x = Math.max(-0.85, Math.min(0.85, logoGroup.rotation.x + velY));
+                    prevPointerX = x;
+                    prevPointerY = y;
+                };
+                const onPointerUp = () => {
+                    isDragging = false;
+                };
+
+                container.addEventListener('mousedown', (e) => onPointerDown(e.clientX, e.clientY));
+                window.addEventListener('mousemove', (e) => onPointerMove(e.clientX, e.clientY));
+                window.addEventListener('mouseup', onPointerUp);
+
+                container.addEventListener('touchstart', (e) => {
+                    if (e.touches.length > 0) {
+                        onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+                    }
+                }, { passive: true });
+                window.addEventListener('touchmove', (e) => {
+                    if (isDragging && e.touches.length > 0) {
+                        onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+                    }
+                }, { passive: true });
+                window.addEventListener('touchend', onPointerUp);
+
+                window.addEventListener('resize', () => {
+                    if (!camera || !renderer) return;
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+            }
+
+            function animate() {
+                requestAnimationFrame(animate);
+                if (logoGroup) {
+                    if (!isDragging) {
+                        logoGroup.rotation.y += 0.0075 * autoRotateSpeed + velX;
+                        logoGroup.rotation.x += velY;
+                        logoGroup.rotation.x *= 0.94;
+                        velX *= 0.92;
+                        velY *= 0.92;
+                    }
+                    if (coreSphere) coreSphere.rotation.y -= 0.005;
+                    if (orbitGroup1) orbitGroup1.rotation.z += 0.012;
+                    if (orbitGroup2) orbitGroup2.rotation.z -= 0.012;
+                }
+                if (celestialGroup) {
+                    const body = celestialGroup.getObjectByName('celestialBody');
+                    if (body) body.rotation.y += 0.002;
+                }
+                if (renderer && scene && camera) {
+                    renderer.render(scene, camera);
+                }
+            }
+
+            // ==========================================
+            // 2. TRANSLATIONS (KZ / RUS / ENGL)
+            // ==========================================
+            let currentLang = 'kz';
+            const translations = {
+                kz: {
+                    settingsBtn: 'Баптаулар',
+                    accountBtn: 'Аккаунт жасау',
+                    workspaceBtn: 'Чат',
+                    settingsTitle: 'Баптаулар',
+                    themeLabel: 'Галактика режимі (Күн / Түн)',
+                    nightBtn: 'Түн (Ай)',
+                    dayBtn: 'Күн (Күн)',
+                    langLabel: 'Интерфейс тілі',
+                    speedLabel: 'Айналу жылдамдығы',
+                    accountTitle: 'Аккаунт жасау (Тіркелу)',
+                    regAvatarLabel: 'Профиль фотосы (Аватар)',
+                    regUploadBtn: 'Фото таңдау',
+                    regNameLabel: 'Аты-жөніңіз',
+                    regPhoneLabel: 'Телефон нөміріңіз',
+                    regPassLabel: 'Құпия сөз',
+                    regSubmitBtn: 'Тіркелу және сақтау',
+                    guestName: 'Қонақ',
+                    tabChats: 'Чаттар (WA / TG)',
+                    tabZoom: 'Zoom',
+                    tabVault: 'Қойма',
+                    onlineStatus: 'желіде',
+                    audioCall: 'Аудио қоңырау',
+                    videoCall: 'Видео қоңырау',
+                    callConnected: 'Байланыс орнатылды',
+                    callVideoActive: 'Бейне байланыс қосулы',
+                    muteBtn: 'Микрофон',
+                    endCallBtn: 'Аяқтау',
+                    toastNight: 'Түнгі галактика және Ай режимі қосылды',
+                    toastDay: 'Күндізгі галактика және Күн режимі қосылды',
+                    toastAccCreated: 'Аккаунт сәтті жасалды!',
+                    vaultEmpty: 'Әзірге сақталған фото немесе видео жоқ. Жоғарыдағы батырма арқылы жүктеңіз.',
+                    toastMediaSaved: 'Файл жеке қоймаға сақталды!',
+                    cameraFallback: 'Камера қолжетімсіз, аудио қоңырау режимі қосылды',
+                    myPeerLabel: 'Менің желілік ID (басқа адамға беріңіз):',
+                    peerIdCopied: 'Желілік ID көшірілді! Екінші адамға жіберіңіз.',
+                    incomingCallStatus: 'Кіріс қоңырау...',
+                    acceptCall: 'Жауап беру',
+                    peerConnectedToast: 'Желілік байланыс сәтті орнатылды!'
+                },
+                rus: {
+                    settingsBtn: 'Настройки',
+                    accountBtn: 'Создать аккаунт',
+                    workspaceBtn: 'Чат',
+                    settingsTitle: 'Настройки',
+                    themeLabel: 'Режим галактики (День / Ночь)',
+                    nightBtn: 'Ночь (Луна)',
+                    dayBtn: 'День (Солнце)',
+                    langLabel: 'Язык интерфейса',
+                    speedLabel: 'Скорость вращения',
+                    accountTitle: 'Создать аккаунт (Регистрация)',
+                    regAvatarLabel: 'Фото профиля (Аватар)',
+                    regUploadBtn: 'Выбрать фото',
+                    regNameLabel: 'Имя и фамилия',
+                    regPhoneLabel: 'Номер телефона',
+                    regPassLabel: 'Пароль',
+                    regSubmitBtn: 'Зарегистрироваться и сохранить',
+                    guestName: 'Гость',
+                    tabChats: 'Чаты (WA / TG)',
+                    tabZoom: 'Zoom',
+                    tabVault: 'Хранилище',
+                    onlineStatus: 'в сети',
+                    audioCall: 'Аудио звонок',
+                    videoCall: 'Видео звонок',
+                    callConnected: 'Соединение установлено',
+                    callVideoActive: 'Видеосвязь активна',
+                    muteBtn: 'Микрофон',
+                    endCallBtn: 'Завершить',
+                    toastNight: 'Включен ночной режим галактики с Луной',
+                    toastDay: 'Включен дневной режим галактики с Солнцем',
+                    toastAccCreated: 'Аккаунт успешно создан!',
+                    vaultEmpty: 'Пока нет сохраненных фото или видео. Загрузите их кнопкой выше.',
+                    toastMediaSaved: 'Файл сохранен в личное хранилище!',
+                    cameraFallback: 'Камера недоступна, включен аудио режим',
+                    myPeerLabel: 'Мой сетевой ID (передайте собеседнику):',
+                    peerIdCopied: 'Сетевой ID скопирован! Отправьте его собеседнику.',
+                    incomingCallStatus: 'Входящий звонок...',
+                    acceptCall: 'Ответить',
+                    peerConnectedToast: 'Сетевое соединение установлено!'
+                },
+                engl: {
+                    settingsBtn: 'Settings',
+                    accountBtn: 'Create Account',
+                    workspaceBtn: 'Chat',
+                    settingsTitle: 'Settings',
+                    themeLabel: 'Galaxy Mode (Day / Night)',
+                    nightBtn: 'Night (Moon)',
+                    dayBtn: 'Day (Sun)',
+                    langLabel: 'Interface Language',
+                    speedLabel: 'Rotation Speed',
+                    accountTitle: 'Create Account (Sign Up)',
+                    regAvatarLabel: 'Profile Photo (Avatar)',
+                    regUploadBtn: 'Choose Photo',
+                    regNameLabel: 'Full Name',
+                    regPhoneLabel: 'Phone Number',
+                    regPassLabel: 'Password',
+                    regSubmitBtn: 'Register & Save',
+                    guestName: 'Guest',
+                    tabChats: 'Chats (WA / TG)',
+                    tabZoom: 'Zoom',
+                    tabVault: 'Vault',
+                    onlineStatus: 'online',
+                    audioCall: 'Audio Call',
+                    videoCall: 'Video Call',
+                    callConnected: 'Connected',
+                    callVideoActive: 'Video Call Active',
+                    muteBtn: 'Mute',
+                    endCallBtn: 'End Call',
+                    toastNight: 'Night galaxy mode with Moon activated',
+                    toastDay: 'Day galaxy mode with Sun activated',
+                    toastAccCreated: 'Account created successfully!',
+                    vaultEmpty: 'No saved photos or videos yet. Upload using the button above.',
+                    toastMediaSaved: 'Saved to personal vault!',
+                    cameraFallback: 'Camera unavailable, switched to audio mode',
+                    myPeerLabel: 'My Network ID (share with friend):',
+                    peerIdCopied: 'Network ID copied! Share it with the other person.',
+                    incomingCallStatus: 'Incoming call...',
+                    acceptCall: 'Answer',
+                    peerConnectedToast: 'Connected over network!'
+                }
+            };
+
+            function showToast(msg) {
+                const toast = document.getElementById('toast-banner');
+                if (!toast) return;
+                toast.textContent = msg;
+                toast.classList.remove('hidden');
+                clearTimeout(toast._timer);
+                toast._timer = setTimeout(() => {
+                    toast.classList.add('hidden');
+                }, 2800);
+            }
+
+            function applyGalaxyTheme(mode, notify = true) {
+                isDayMode = mode === 'day';
+                const nightBtn = document.getElementById('theme-night-btn');
+                const dayBtn = document.getElementById('theme-day-btn');
+
+                if (isDayMode) {
+                    dayBtn.className = 'py-2.5 px-3 rounded-2xl border border-amber-400 bg-amber-500/20 text-amber-300 font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer';
+                    nightBtn.className = 'py-2.5 px-3 rounded-2xl border border-slate-700 bg-slate-800/70 text-slate-300 font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer';
+                    if (scene) scene.background = new THREE.Color(0x0c1938);
+                } else {
+                    nightBtn.className = 'py-2.5 px-3 rounded-2xl border border-sky-400 bg-sky-500/20 text-sky-300 font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer';
+                    dayBtn.className = 'py-2.5 px-3 rounded-2xl border border-slate-700 bg-slate-800/70 text-slate-300 font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer';
+                    if (scene) scene.background = new THREE.Color(0x04091a);
+                }
+
+                if (celestialGroup) {
+                    const body = celestialGroup.getObjectByName('celestialBody');
+                    if (body && body.material) {
+                        body.material.map = createCelestialTexture(isDayMode);
+                        body.material.needsUpdate = true;
+                    }
+                    if (sunCorona && sunCorona.material) {
+                        sunCorona.material.color.setHex(isDayMode ? 0xfbbf24 : 0x38bdf8);
+                        sunCorona.material.opacity = isDayMode ? 0.42 : 0.25;
+                    }
+                }
+
+                if (notify) {
+                    showToast(isDayMode ? translations[currentLang].toastDay : translations[currentLang].toastNight);
+                }
+            }
+
+            function applyLanguage(lang, notify = true) {
+                currentLang = lang;
+                const t = translations[lang];
+
+                document.getElementById('settings-btn-label').textContent = t.settingsBtn;
+                document.getElementById('account-btn-label').textContent = t.accountBtn;
+                document.getElementById('workspace-btn-label').textContent = t.workspaceBtn;
+                document.getElementById('settings-modal-title').textContent = t.settingsTitle;
+                document.getElementById('theme-section-label').textContent = t.themeLabel;
+                document.getElementById('night-btn-text').textContent = t.nightBtn;
+                document.getElementById('day-btn-text').textContent = t.dayBtn;
+                document.getElementById('lang-section-label').textContent = t.langLabel;
+                document.getElementById('speed-label').textContent = t.speedLabel;
+
+                document.getElementById('account-modal-title').textContent = t.accountTitle;
+                document.getElementById('reg-avatar-label').textContent = t.regAvatarLabel;
+                document.getElementById('reg-upload-btn-text').textContent = t.regUploadBtn;
+                document.getElementById('reg-name-label').textContent = t.regNameLabel;
+                document.getElementById('reg-phone-label').textContent = t.regPhoneLabel;
+                document.getElementById('reg-pass-label').textContent = t.regPassLabel;
+                document.getElementById('reg-submit-btn').textContent = t.regSubmitBtn;
+
+                document.getElementById('tab-chats-text').textContent = t.tabChats;
+                document.getElementById('tab-zoom-text').textContent = t.tabZoom;
+                document.getElementById('tab-vault-text').textContent = t.tabVault;
+                document.getElementById('my-peer-label').textContent = t.myPeerLabel;
+                document.getElementById('vault-empty-text').textContent = t.vaultEmpty;
+
+                document.querySelectorAll('.lang-btn').forEach((btn) => {
+                    if (btn.dataset.lang === lang) {
+                        btn.className = 'lang-btn py-2.5 rounded-2xl border border-sky-400 bg-sky-500/20 text-sky-300 font-bold text-xs sm:text-sm transition-all cursor-pointer';
+                    } else {
+                        btn.className = 'lang-btn py-2.5 rounded-2xl border border-slate-700 bg-slate-800/70 text-slate-300 font-bold text-xs sm:text-sm transition-all cursor-pointer';
+                    }
+                });
+
+                syncUserDisplay();
+                if (notify) {
+                    showToast('Тіл / Язык / Language: ' + lang.toUpperCase());
+                }
+            }
+
+            // ==========================================
+            // 3. USER PROFILE, THREADS & MEDIA VAULT
+            // ==========================================
+            const STORAGE_KEY = 'newchat_super_app_state_v1';
+            let registeredUser = null;
+            let pendingAvatarUrl = 'https://placehold.co/96x96/0ea5e9/ffffff?text=NC';
+
+            let chatThreads = [
+                {
+                    id: 'self-notes',
+                    platform: 'wa',
+                    isSelf: true,
+                    name: 'Сақталған хабарламалар',
+                    phone: 'Жеке жазбалар',
+                    avatar: 'https://placehold.co/80x80/00a884/111b21?text=★',
+                    messages: [
+                        { outgoing: true, text: 'Сәлем! Мұнда өзіңізге қажетті жазбалар мен файлдарды сақтауға болады.', time: '12:00' }
+                    ]
+                }
+            ];
+            let activeThreadId = 'self-notes';
+            let activePlatformFilter = 'all';
+            let savedVaultItems = [];
+
+            // Voice recorder state
+            let mediaRecorder = null;
+            let audioChunks = [];
+            let isRecordingVoice = false;
+
+            // Call & Zoom State
+            let activeMediaStream = null;
+            let callTimerInterval = null;
+            let callSeconds = 0;
+            let isMicMuted = false;
+
+            // Real-Time WebRTC PeerJS Network State
+            let peerInstance = null;
+            let myPeerId = '';
+            let dataConnections = {};
+            let activeMediaCall = null;
+            let incomingMediaCall = null;
+
+            let zoomCamStream = null;
+            let zoomScreenStream = null;
+            let isZoomMicMuted = false;
+
+            function saveStateToLocal() {
+                try {
+                    const serializableThreads = chatThreads.map((th) => ({
+                        ...th,
+                        messages: (th.messages || []).map((m) => ({
+                            ...m,
+                            mediaUrl: (m.mediaUrl && m.mediaUrl.startsWith('blob:')) ? null : m.mediaUrl,
+                            audioUrl: (m.audioUrl && m.audioUrl.startsWith('blob:')) ? null : m.audioUrl
+                        }))
+                    }));
+                    const serializableVault = savedVaultItems.filter((item) => item.url && !item.url.startsWith('blob:'));
+
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                        lang: currentLang,
+                        isDayMode: isDayMode,
+                        autoRotateSpeed: autoRotateSpeed,
+                        registeredUser: registeredUser,
+                        chatThreads: serializableThreads,
+                        savedVaultItems: serializableVault
+                    }));
+                } catch (err) {}
+            }
+
+            function loadStateFromLocal() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return;
+                    const data = JSON.parse(raw);
+                    if (data.lang && translations[data.lang]) {
+                        currentLang = data.lang;
+                    }
+                    if (typeof data.isDayMode === 'boolean') {
+                        isDayMode = data.isDayMode;
+                    }
+                    if (typeof data.autoRotateSpeed === 'number') {
+                        autoRotateSpeed = data.autoRotateSpeed;
+                        const slider = document.getElementById('rotation-speed-slider');
+                        const valText = document.getElementById('speed-value-text');
+                        if (slider) slider.value = autoRotateSpeed;
+                        if (valText) valText.textContent = autoRotateSpeed.toFixed(1) + 'x';
+                    }
+                    if (data.registeredUser) {
+                        registeredUser = data.registeredUser;
+                    }
+                    if (Array.isArray(data.chatThreads) && data.chatThreads.length > 0) {
+                        chatThreads = data.chatThreads;
+                        activeThreadId = chatThreads[0].id;
+                    }
+                    if (Array.isArray(data.savedVaultItems)) {
+                        savedVaultItems = data.savedVaultItems;
+                    }
+                } catch (err) {}
+            }
+
+            function saveMediaToVault(url, type, name = 'Chat Media') {
+                if (!url) return;
+                savedVaultItems.unshift({
+                    name: name,
+                    type: type || 'image/png',
+                    url: url
+                });
+                saveStateToLocal();
+                renderVaultGrid();
+                showToast(translations[currentLang].toastMediaSaved);
+            }
+
+            function syncUserDisplay() {
+                const t = translations[currentLang];
+                const topAvatar = document.getElementById('top-user-avatar');
+                const topIcon = document.getElementById('top-chat-icon');
+                const topBadge = document.getElementById('top-user-name-badge');
+
+                const wsAvatar = document.getElementById('ws-user-avatar');
+                const wsName = document.getElementById('ws-user-name');
+                const wsPhone = document.getElementById('ws-user-phone');
+                const zoomAvatar = document.getElementById('zoom-self-avatar');
+                const zoomName = document.getElementById('zoom-self-name');
+                const logoutBtn = document.getElementById('logout-account-btn');
+
+                if (registeredUser) {
+                    topAvatar.src = registeredUser.photo;
+                    topAvatar.classList.remove('hidden');
+                    topIcon.classList.add('hidden');
+                    topBadge.textContent = registeredUser.name;
+                    topBadge.classList.remove('hidden');
+
+                    wsAvatar.src = registeredUser.photo;
+                    wsName.textContent = registeredUser.name;
+                    wsPhone.textContent = registeredUser.phone;
+                    zoomAvatar.src = registeredUser.photo;
+                    zoomName.textContent = registeredUser.name;
+                    if (logoutBtn) logoutBtn.classList.remove('hidden');
+                } else {
+                    topAvatar.classList.add('hidden');
+                    topIcon.classList.remove('hidden');
+                    topBadge.classList.add('hidden');
+                    wsName.textContent = t.guestName;
+                    wsPhone.textContent = 'NewChat • WhatsApp • Telegram • Zoom';
+                    if (logoutBtn) logoutBtn.classList.add('hidden');
+                }
+            }
+
+            function getActiveThread() {
+                return chatThreads.find((th) => th.id === activeThreadId) || chatThreads[0];
+            }
+
+            function renderWhatsAppContacts(searchQuery = '') {
+                const listEl = document.getElementById('wa-contact-list');
+                if (!listEl) return;
+                const q = searchQuery.trim().toLowerCase();
+
+                const filtered = chatThreads.filter((th) => {
+                    const matchPlatform = activePlatformFilter === 'all' || th.platform === activePlatformFilter;
+                    const matchText = !q || th.name.toLowerCase().includes(q) || (th.phone && th.phone.toLowerCase().includes(q));
+                    return matchPlatform && matchText;
+                });
+
+                listEl.innerHTML = '';
+                filtered.forEach((th) => {
+                    const lastMsg = th.messages[th.messages.length - 1];
+                    const preview = lastMsg ? (lastMsg.text || '📎 Media') : '';
+                    const timeStr = lastMsg ? lastMsg.time : '';
+                    const isSelected = th.id === activeThreadId;
+
+                    const row = document.createElement('button');
+                    row.type = 'button';
+                    row.className = `w-full px-3 py-2.5 flex items-center gap-3 text-left transition-colors cursor-pointer ${
+                        isSelected ? 'bg-[#2a3942]' : 'hover:bg-[#202c33]'
+                    }`;
+                    row.innerHTML = `
+                        <img src="${th.avatar}" alt="" class="w-11 h-11 rounded-full object-cover shrink-0">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-sm font-semibold text-[#e9edef] truncate">${th.name}</span>
+                                <span class="text-[10px] text-[#8696a0] shrink-0">${timeStr}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-1 mt-0.5">
+                                <p class="text-xs text-[#8696a0] truncate">${preview}</p>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded font-bold shrink-0 ${
+                                    th.platform === 'tg' ? 'bg-sky-500/20 text-sky-300' : 'bg-[#00a884]/20 text-[#00a884]'
+                                }">${th.platform.toUpperCase()}</span>
+                            </div>
+                        </div>
+                    `;
+                    row.addEventListener('click', () => {
+                        activeThreadId = th.id;
+                        renderWhatsAppContacts(document.getElementById('wa-search-input').value);
+                        renderActiveConversation();
+                        document.getElementById('wa-sidebar').classList.add('hidden', 'md:flex');
+                        document.getElementById('wa-conversation-pane').classList.remove('hidden');
+                        document.getElementById('wa-conversation-pane').classList.add('flex');
+                    });
+                    listEl.appendChild(row);
+                });
+            }
+
+            function renderActiveConversation() {
+                const thread = getActiveThread();
+                if (!thread) return;
+
+                document.getElementById('active-chat-avatar').src = thread.avatar;
+                document.getElementById('active-chat-name').textContent = thread.name;
+                document.getElementById('active-chat-status').textContent = thread.isSelf
+                    ? translations[currentLang].onlineStatus
+                    : (thread.phone || translations[currentLang].onlineStatus);
+
+                const badge = document.getElementById('active-chat-badge');
+                badge.textContent = thread.platform.toUpperCase();
+                badge.className = thread.platform === 'tg'
+                    ? 'text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold'
+                    : 'text-[10px] px-1.5 py-0.5 rounded bg-[#00a884]/20 text-[#00a884] font-bold';
+
+                const box = document.getElementById('wa-messages-container');
+                box.innerHTML = '';
+
+                thread.messages.forEach((m, msgIdx) => {
+                    const wrap = document.createElement('div');
+                    wrap.className = `group flex items-center gap-1.5 ${m.outgoing ? 'justify-end' : 'justify-start'}`;
+
+                    const bubbleColor = m.outgoing
+                        ? (thread.platform === 'tg' ? 'bg-sky-800/90 text-white' : 'bg-[#005c4b] text-[#e9edef]')
+                        : 'bg-[#202c33] text-[#e9edef]';
+
+                    let mediaHtml = '';
+                    if (m.mediaUrl) {
+                        if (m.mediaType && m.mediaType.startsWith('video')) {
+                            mediaHtml = `<video src="${m.mediaUrl}" controls class="max-w-[230px] rounded-xl mb-1.5"></video>`;
+                        } else {
+                            mediaHtml = `<img src="${m.mediaUrl}" alt="Media" class="max-w-[230px] rounded-xl mb-1.5 object-cover">`;
+                        }
+                    }
+
+                    let audioHtml = '';
+                    if (m.audioUrl) {
+                        audioHtml = `<audio src="${m.audioUrl}" controls class="max-w-[230px] h-9 mb-1"></audio>`;
+                    }
+
+                    const bubble = document.createElement('div');
+                    bubble.className = `max-w-[80%] sm:max-w-[68%] rounded-2xl px-3.5 py-2 shadow ${bubbleColor}`;
+                    bubble.innerHTML = `
+                        ${mediaHtml}
+                        ${audioHtml}
+                        ${m.text ? `<p class="text-xs sm:text-sm break-words leading-relaxed">${m.text}</p>` : ''}
+                        <div class="flex items-center justify-between gap-2 mt-1 text-[10px] opacity-80">
+                            <button type="button" title="Реакция қою" class="react-msg-btn hover:scale-125 transition-transform cursor-pointer">${m.reaction || '🤍'}</button>
+                            <div class="flex items-center gap-1">
+                                <span>${m.time}</span>
+                                ${m.outgoing ? '<span class="text-sky-300">✓✓</span>' : ''}
+                            </div>
+                        </div>
+                    `;
+
+                    const reactBtn = bubble.querySelector('.react-msg-btn');
+                    if (reactBtn) {
+                        const reactionCycle = ['🤍', '❤️', '👍', '😂', '🔥'];
+                        reactBtn.addEventListener('click', () => {
+                            const curIdx = reactionCycle.indexOf(m.reaction || '🤍');
+                            m.reaction = reactionCycle[(curIdx + 1) % reactionCycle.length];
+                            saveStateToLocal();
+                            renderActiveConversation();
+                        });
+                    }
+
+                    const actionsDiv = document.createElement('div');
+                    actionsDiv.className = 'flex flex-col gap-1 opacity-75 group-hover:opacity-100 transition-opacity shrink-0';
+
+                    if (m.mediaUrl) {
+                        const saveVaultBtn = document.createElement('button');
+                        saveVaultBtn.type = 'button';
+                        saveVaultBtn.title = 'Қоймаға сақтау';
+                        saveVaultBtn.textContent = '📥';
+                        saveVaultBtn.className = 'w-6 h-6 rounded-lg bg-[#202c33] hover:bg-amber-500 hover:text-slate-950 text-[11px] flex items-center justify-center cursor-pointer';
+                        saveVaultBtn.addEventListener('click', () => saveMediaToVault(m.mediaUrl, m.mediaType, 'Chat_' + Date.now()));
+                        actionsDiv.appendChild(saveVaultBtn);
+                    }
+
+                    if (m.text) {
+                        const copyBtn = document.createElement('button');
+                        copyBtn.type = 'button';
+                        copyBtn.title = 'Көшіру';
+                        copyBtn.textContent = '📋';
+                        copyBtn.className = 'w-6 h-6 rounded-lg bg-[#202c33] hover:bg-sky-500 text-[11px] flex items-center justify-center cursor-pointer';
+                        copyBtn.addEventListener('click', () => {
+                            const temp = document.createElement('input');
+                            temp.value = m.text;
+                            document.body.appendChild(temp);
+                            temp.select();
+                            document.execCommand('copy');
+                            document.body.removeChild(temp);
+                            showToast('📋');
+                        });
+                        actionsDiv.appendChild(copyBtn);
+                    }
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.title = 'Өшіру';
+                    delBtn.textContent = '🗑️';
+                    delBtn.className = 'w-6 h-6 rounded-lg bg-[#202c33] hover:bg-rose-600 text-[11px] flex items-center justify-center cursor-pointer';
+                    delBtn.addEventListener('click', () => {
+                        thread.messages.splice(msgIdx, 1);
+                        saveStateToLocal();
+                        renderWhatsAppContacts(document.getElementById('wa-search-input').value);
+                        renderActiveConversation();
+                    });
+                    actionsDiv.appendChild(delBtn);
+
+                    if (m.outgoing) {
+                        wrap.appendChild(actionsDiv);
+                        wrap.appendChild(bubble);
+                    } else {
+                        wrap.appendChild(bubble);
+                        wrap.appendChild(actionsDiv);
+                    }
+
+                    box.appendChild(wrap);
+                });
+
+                box.scrollTop = box.scrollHeight;
+            }
+
+            function renderVaultGrid() {
+                const grid = document.getElementById('vault-grid');
+                const emptyText = document.getElementById('vault-empty-text');
+                grid.innerHTML = '';
+
+                if (savedVaultItems.length === 0) {
+                    emptyText.classList.remove('hidden');
+                    return;
+                }
+                emptyText.classList.add('hidden');
+
+                savedVaultItems.forEach((item, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'relative group rounded-2xl overflow-hidden bg-[#202c33] border border-[#2a3942] aspect-square cursor-pointer';
+                    if (item.type.startsWith('video')) {
+                        card.innerHTML = `<video src="${item.url}" class="w-full h-full object-cover pointer-events-none"></video><span class="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/70 text-[10px] text-white font-bold">▶ VIDEO</span>`;
+                    } else {
+                        card.innerHTML = `<img src="${item.url}" alt="${item.name}" class="w-full h-full object-cover">`;
+                    }
+
+                    card.addEventListener('click', () => {
+                        const lb = document.getElementById('vault-lightbox');
+                        const lbContent = document.getElementById('vault-lightbox-content');
+                        if (item.type.startsWith('video')) {
+                            lbContent.innerHTML = `<video src="${item.url}" controls autoplay class="max-h-[80vh] max-w-full rounded-2xl shadow-2xl"></video>`;
+                        } else {
+                            lbContent.innerHTML = `<img src="${item.url}" alt="${item.name}" class="max-h-[80vh] max-w-full object-contain rounded-2xl shadow-2xl">`;
+                        }
+                        lb.classList.remove('hidden');
+                    });
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.textContent = '✕';
+                    delBtn.className = 'absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 hover:bg-rose-600 text-white text-xs flex items-center justify-center cursor-pointer z-10';
+                    delBtn.addEventListener('click', (ev) => {
+                        ev.stopPropagation();
+                        savedVaultItems.splice(idx, 1);
+                        saveStateToLocal();
+                        renderVaultGrid();
+                    });
+                    card.appendChild(delBtn);
+                    grid.appendChild(card);
+                });
+            }
+
+            // ==========================================
+            // 4. AUDIO / VIDEO CALL & PEERJS NETWORK
+            // ==========================================
+            function formatCallDuration(sec) {
+                const m = Math.floor(sec / 60).toString().padStart(2, '0');
+                const s = (sec % 60).toString().padStart(2, '0');
+                return `${m}:${s}`;
+            }
+
+            function stopActiveCall() {
+                clearInterval(callTimerInterval);
+                callTimerInterval = null;
+                callSeconds = 0;
+                isMicMuted = false;
+
+                if (activeMediaCall) {
+                    try { activeMediaCall.close(); } catch (e) {}
+                    activeMediaCall = null;
+                }
+                if (incomingMediaCall) {
+                    try { incomingMediaCall.close(); } catch (e) {}
+                    incomingMediaCall = null;
+                }
+
+                if (activeMediaStream) {
+                    activeMediaStream.getTracks().forEach((track) => track.stop());
+                    activeMediaStream = null;
+                }
+
+                const videoStage = document.getElementById('call-video-stage');
+                const videoEl = document.getElementById('call-local-video');
+                const remoteVideoEl = document.getElementById('call-remote-video');
+                const acceptBtn = document.getElementById('accept-incoming-call-btn');
+
+                if (videoEl) videoEl.srcObject = null;
+                if (remoteVideoEl) remoteVideoEl.srcObject = null;
+                if (videoStage) videoStage.classList.add('hidden');
+                if (acceptBtn) acceptBtn.classList.add('hidden');
+
+                const avatarBox = document.getElementById('call-audio-avatar-box');
+                if (avatarBox) avatarBox.classList.remove('hidden');
+
+                const overlay = document.getElementById('active-call-overlay');
+                if (overlay) overlay.classList.add('hidden');
+            }
+
+            async function startCall(withVideo) {
+                stopActiveCall();
+                syncUserDisplay();
+
+                const t = translations[currentLang];
+                const activeThread = getActiveThread();
+                const remotePeerId = activeThread && !activeThread.isSelf ? (activeThread.phone || '').trim() : '';
+
+                const overlay = document.getElementById('active-call-overlay');
+                const badge = document.getElementById('call-type-badge');
+                const callerEl = document.getElementById('call-caller-name');
+                const timerEl = document.getElementById('call-timer-text');
+                const statusEl = document.getElementById('call-status-text');
+                const videoStage = document.getElementById('call-video-stage');
+                const videoEl = document.getElementById('call-local-video');
+                const remoteVideoEl = document.getElementById('call-remote-video');
+                const avatarBox = document.getElementById('call-audio-avatar-box');
+
+                badge.textContent = withVideo ? ('📹 ' + t.videoCall) : ('📞 ' + t.audioCall);
+                callerEl.textContent = activeThread ? activeThread.name : 'NewChat';
+                timerEl.textContent = '00:00';
+                statusEl.textContent = withVideo ? t.callVideoActive : t.callConnected;
+                document.getElementById('mute-btn-text').textContent = t.muteBtn;
+
+                overlay.classList.remove('hidden');
+
+                if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                    try {
+                        activeMediaStream = await navigator.mediaDevices.getUserMedia({ video: withVideo, audio: true });
+                        if (withVideo) {
+                            videoEl.srcObject = activeMediaStream;
+                            videoStage.classList.remove('hidden');
+                            avatarBox.classList.add('hidden');
+                        } else {
+                            videoStage.classList.add('hidden');
+                            avatarBox.classList.remove('hidden');
+                        }
+                    } catch (err) {
+                        videoStage.classList.add('hidden');
+                        avatarBox.classList.remove('hidden');
+                        showToast(t.cameraFallback);
+                    }
+                }
+
+                if (peerInstance && remotePeerId && activeMediaStream) {
+                    try {
+                        const call = peerInstance.call(remotePeerId, activeMediaStream, {
+                            metadata: {
+                                callerName: (registeredUser && registeredUser.name) ? registeredUser.name : myPeerId,
+                                withVideo: withVideo
+                            }
+                        });
+                        activeMediaCall = call;
+                        call.on('stream', (remoteStream) => {
+                            remoteVideoEl.srcObject = remoteStream;
+                            if (withVideo) {
+                                videoStage.classList.remove('hidden');
+                                avatarBox.classList.add('hidden');
+                            }
+                        });
+                        call.on('close', () => stopActiveCall());
+                    } catch (err) {}
+                }
+
+                callSeconds = 0;
+                callTimerInterval = setInterval(() => {
+                    callSeconds++;
+                    timerEl.textContent = formatCallDuration(callSeconds);
+                }, 1000);
+            }
+
+            function getOrCreateRemoteThread(remoteId, remoteName, platform = 'wa') {
+                let existing = chatThreads.find((th) => th.phone === remoteId);
+                if (!existing) {
+                    const label = remoteName || remoteId;
+                    const initial = label.charAt(0).toUpperCase();
+                    existing = {
+                        id: 'peer-' + remoteId,
+                        platform: platform,
+                        isSelf: false,
+                        name: label,
+                        phone: remoteId,
+                        avatar: 'https://placehold.co/80x80/00a884/111b21?text=' + encodeURIComponent(initial),
+                        messages: []
+                    };
+                    chatThreads.unshift(existing);
+                }
+                return existing;
+            }
+
+            function bindDataConnection(conn) {
+                dataConnections[conn.peer] = conn;
+                conn.on('data', (payload) => {
+                    if (!payload || typeof payload !== 'object') return;
+                    const senderName = payload.senderName || conn.peer;
+                    const thread = getOrCreateRemoteThread(conn.peer, senderName, payload.platform || 'wa');
+
+                    const now = new Date();
+                    const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+
+                    thread.messages.push({
+                        outgoing: false,
+                        text: payload.text || '',
+                        mediaUrl: payload.mediaUrl || null,
+                        mediaType: payload.mediaType || null,
+                        time: timeStr
+                    });
+
+                    renderWhatsAppContacts(document.getElementById('wa-search-input').value);
+                    if (activeThreadId === thread.id) {
+                        renderActiveConversation();
+                    } else {
+                        showToast('💬 ' + senderName + ': ' + (payload.text || 'Media'));
+                    }
+                });
+            }
+
+            function initPeerNetwork(customId = null) {
+                if (typeof Peer === 'undefined') return;
+
+                const generatedId = customId || ('NC-' + Math.floor(1000 + Math.random() * 9000));
+                myPeerId = generatedId;
+                const idEl = document.getElementById('my-peer-id-text');
+                if (idEl) idEl.textContent = generatedId;
+
+                try {
+                    if (peerInstance) {
+                        try { peerInstance.destroy(); } catch (e) {}
+                        peerInstance = null;
+                    }
+
+                    peerInstance = new Peer(generatedId);
+
+                    peerInstance.on('open', (id) => {
+                        myPeerId = id;
+                        const peerLabelEl = document.getElementById('my-peer-id-text');
+                        if (peerLabelEl) peerLabelEl.textContent = id;
+                    });
+
+                    peerInstance.on('connection', (conn) => {
+                        bindDataConnection(conn);
+                        showToast(translations[currentLang].peerConnectedToast + ' (' + conn.peer + ')');
+                    });
+
+                    peerInstance.on('call', (call) => {
+                        incomingMediaCall = call;
+                        const t = translations[currentLang];
+                        const callerName = (call.metadata && call.metadata.callerName) ? call.metadata.callerName : call.peer;
+                        const withVideo = !!(call.metadata && call.metadata.withVideo);
+
+                        document.getElementById('workspace-modal').classList.remove('hidden');
+                        const overlay = document.getElementById('active-call-overlay');
+                        const badge = document.getElementById('call-type-badge');
+                        const callerEl = document.getElementById('call-caller-name');
+                        const statusEl = document.getElementById('call-status-text');
+                        const acceptBtn = document.getElementById('accept-incoming-call-btn');
+
+                        badge.textContent = withVideo ? ('📹 ' + t.videoCall) : ('📞 ' + t.audioCall);
+                        callerEl.textContent = callerName;
+                        statusEl.textContent = t.incomingCallStatus;
+                        document.getElementById('accept-call-text').textContent = t.acceptCall;
+                        acceptBtn.classList.remove('hidden');
+                        overlay.classList.remove('hidden');
+                    });
+
+                    peerInstance.on('error', () => {
+                        peerInstance = null;
+                    });
+                } catch (err) {
+                    peerInstance = null;
+                }
+            }
+
+            // ==========================================
+            // 5. UI EVENT BINDINGS
+            // ==========================================
+            function initUIEvents() {
+                // Settings Modal
+                const settingsModal = document.getElementById('settings-modal');
+                document.getElementById('open-settings-btn').addEventListener('click', () => settingsModal.classList.remove('hidden'));
+                document.getElementById('close-settings-btn').addEventListener('click', () => settingsModal.classList.add('hidden'));
+
+                document.getElementById('theme-night-btn').addEventListener('click', () => {
+                    applyGalaxyTheme('night', true);
+                    saveStateToLocal();
+                });
+                document.getElementById('theme-day-btn').addEventListener('click', () => {
+                    applyGalaxyTheme('day', true);
+                    saveStateToLocal();
+                });
+
+                document.querySelectorAll('.lang-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        applyLanguage(btn.dataset.lang, true);
+                        saveStateToLocal();
+                    });
+                });
+
+                const speedSlider = document.getElementById('rotation-speed-slider');
+                speedSlider.addEventListener('input', () => {
+                    autoRotateSpeed = parseFloat(speedSlider.value);
+                    document.getElementById('speed-value-text').textContent = autoRotateSpeed.toFixed(1) + 'x';
+                    saveStateToLocal();
+                });
+
+                // Account Registration Modal
+                const accountModal = document.getElementById('account-modal');
+                document.getElementById('open-account-btn').addEventListener('click', () => accountModal.classList.remove('hidden'));
+                document.getElementById('close-account-btn').addEventListener('click', () => accountModal.classList.add('hidden'));
+
+                document.getElementById('reg-avatar-input').addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        pendingAvatarUrl = ev.target.result;
+                        document.getElementById('reg-avatar-preview').src = pendingAvatarUrl;
+                    };
+                    reader.readAsDataURL(file);
+                });
+
+                document.getElementById('register-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const name = document.getElementById('reg-name-input').value.trim();
+                    const phoneDigits = document.getElementById('reg-phone-input').value.trim();
+                    if (!name || !phoneDigits) return;
+
+                    registeredUser = {
+                        name: name,
+                        phone: '+7 ' + phoneDigits,
+                        photo: pendingAvatarUrl
+                    };
+
+                    const cleanDigits = phoneDigits.replace(/\D/g, '');
+                    if (cleanDigits.length >= 4) {
+                        initPeerNetwork('NC-' + cleanDigits);
+                    }
+
+                    saveStateToLocal();
+                    accountModal.classList.add('hidden');
+                    syncUserDisplay();
+                    renderWhatsAppContacts();
+                    renderActiveConversation();
+                    showToast(translations[currentLang].toastAccCreated);
+                });
+
+                document.getElementById('logout-account-btn').addEventListener('click', () => {
+                    registeredUser = null;
+                    pendingAvatarUrl = 'https://placehold.co/96x96/0ea5e9/ffffff?text=NC';
+                    document.getElementById('reg-avatar-preview').src = pendingAvatarUrl;
+                    document.getElementById('register-form').reset();
+                    saveStateToLocal();
+                    syncUserDisplay();
+                    accountModal.classList.add('hidden');
+                    showToast(translations[currentLang].guestName);
+                });
+
+                // Quick Emoji Insertion & Clear Chat
+                document.querySelectorAll('.quick-emoji-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const msgInput = document.getElementById('wa-message-input');
+                        msgInput.value = (msgInput.value || '') + btn.dataset.emoji;
+                        msgInput.focus();
+                    });
+                });
+
+                document.getElementById('btn-clear-chat').addEventListener('click', () => {
+                    const thread = getActiveThread();
+                    if (!thread) return;
+                    thread.messages = [];
+                    saveStateToLocal();
+                    renderWhatsAppContacts(document.getElementById('wa-search-input').value);
+                    renderActiveConversation();
+                });
+
+                // Vault Lightbox Close
+                document.getElementById('close-vault-lightbox').addEventListener('click', () => {
+                    const lb = document.getElementById('vault-lightbox');
+                    const lbContent = document.getElementById('vault-lightbox-content');
+                    lbContent.innerHTML = '';
+                    lb.classList.add('hidden');
+                });
+
+                // Super-Chat Workspace Modal
+                const workspaceModal = document.getElementById('workspace-modal');
+                document.getElementById('open-workspace-btn').addEventListener('click', () => {
+                    workspaceModal.classList.remove('hidden');
+                    renderWhatsAppContacts();
+                    renderActiveConversation();
+                });
+                document.getElementById('close-workspace-btn').addEventListener('click', () => {
+                    workspaceModal.classList.add('hidden');
+                });
+
+                // Workspace Tabs (Chats / Zoom / Vault)
+                const tabChats = document.getElementById('tab-chats-btn');
+                const tabZoom = document.getElementById('tab-zoom-btn');
+                const tabVault = document.getElementById('tab-vault-btn');
+                const secChats = document.getElementById('section-chats');
+                const secZoom = document.getElementById('section-zoom');
+                const secVault = document.getElementById('section-vault');
+
+                function switchWorkspaceTab(tabName) {
+                    [tabChats, tabZoom, tabVault].forEach((b) => {
+                        b.className = 'px-3 py-1.5 rounded-xl text-xs font-bold text-[#aebac1] hover:text-white transition-all cursor-pointer flex items-center gap-1.5';
+                    });
+                    [secChats, secZoom, secVault].forEach((s) => s.classList.add('hidden'));
+
+                    if (tabName === 'chats') {
+                        tabChats.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-[#00a884] text-[#111b21] transition-all cursor-pointer flex items-center gap-1.5';
+                        secChats.classList.remove('hidden');
+                    } else if (tabName === 'zoom') {
+                        tabZoom.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-500 text-slate-950 transition-all cursor-pointer flex items-center gap-1.5';
+                        secZoom.classList.remove('hidden');
+                    } else if (tabName === 'vault') {
+                        tabVault.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 transition-all cursor-pointer flex items-center gap-1.5';
+                        secVault.classList.remove('hidden');
+                        renderVaultGrid();
+                    }
+                }
+
+                tabChats.addEventListener('click', () => switchWorkspaceTab('chats'));
+                tabZoom.addEventListener('click', () => switchWorkspaceTab('zoom'));
+                tabVault.addEventListener('click', () => switchWorkspaceTab('vault'));
+                document.getElementById('btn-quick-zoom').addEventListener('click', () => switchWorkspaceTab('zoom'));
+
+                // Platform Filter Pills
+                document.querySelectorAll('.filter-pill').forEach((pill) => {
+                    pill.addEventListener('click', () => {
+                        activePlatformFilter = pill.dataset.filter;
+                        document.querySelectorAll('.filter-pill').forEach((p) => {
+                            p.className = p.dataset.filter === activePlatformFilter
+                                ? 'filter-pill px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#00a884]/20 text-[#00a884] border border-[#00a884]/40 cursor-pointer'
+                                : 'filter-pill px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#202c33] text-[#8696a0] hover:text-white cursor-pointer';
+                        });
+                        renderWhatsAppContacts(document.getElementById('wa-search-input').value);
+                    });
+                });
+
+                // Copy My Peer ID
+                document.getElementById('copy-my-peer-id-btn').addEventListener('click', () => {
+                    if (!myPeerId) return;
+                    const tempInput = document.createElement('input');
+                    tempInput.value = myPeerId;
+                    document.body.appendChild(tempInput);
+                    tempInput.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tempInput);
+                    showToast(translations[currentLang].peerIdCopied);
+                });
+
+                // Search & Add Contact Form
+                const searchInput = document.getElementById('wa-search-input');
+                searchInput.addEventListener('input', () => renderWhatsAppContacts(searchInput.value));
+
+                const addContactForm = document.getElementById('wa-add-contact-form');
+                document.getElementById('wa-toggle-add-contact-btn').addEventListener('click', () => {
+                    addContactForm.classList.toggle('hidden');
+                });
+
+                addContactForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const cName = document.getElementById('wa-new-contact-name').value.trim();
+                    const cPhone = document.getElementById('wa-new-contact-phone').value.trim();
+                    const chosenType = addContactForm.querySelector('input[name="threadType"]:checked').value;
+                    if (!cName || !cPhone) return;
+
+                    const initial = cName.charAt(0).toUpperCase();
+                    const newThread = {
+                        id: 'thread-' + Date.now(),
+                        platform: chosenType,
+                        isSelf: false,
+                        name: cName,
+                        phone: cPhone,
+                        avatar: `https://placehold.co/80x80/${chosenType === 'tg' ? '0284c7' : '00a884'}/ffffff?text=${encodeURIComponent(initial)}`,
+                        messages: []
+                    };
+
+                    chatThreads.unshift(newThread);
+                    activeThreadId = newThread.id;
+                    activePlatformFilter = 'all';
+                    saveStateToLocal();
+
+                    if (peerInstance && cPhone && !cPhone.startsWith('@')) {
+                        try {
+                            const conn = peerInstance.connect(cPhone);
+                            conn.on('open', () => {
+                                bindDataConnection(conn);
+                                showToast(translations[currentLang].peerConnectedToast);
+                            });
+                        } catch (err) {}
+                    }
+
+                    document.getElementById('wa-new-contact-name').value = '';
+                    document.getElementById('wa-new-contact-phone').value = '';
+                    addContactForm.classList.add('hidden');
+                    renderWhatsAppContacts();
+                    renderActiveConversation();
+                });
+
+                document.getElementById('wa-mobile-back-btn').addEventListener('click', () => {
+                    document.getElementById('wa-conversation-pane').classList.add('hidden');
+                    document.getElementById('wa-sidebar').classList.remove('hidden');
+                });
+
+                // Send Text Message
+                document.getElementById('wa-message-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const chatInput = document.getElementById('wa-message-input');
+                    const text = chatInput.value.trim();
+                    if (!text) return;
+
+                    const thread = getActiveThread();
+                    const now = new Date();
+                    const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+
+                    thread.messages.push({
+                        outgoing: true,
+                        text: text,
+                        time: timeStr
+                    });
+                    saveStateToLocal();
+
+                    const remoteId = (thread.phone || '').trim();
+                    if (peerInstance && remoteId && !thread.isSelf) {
+                        let conn = dataConnections[remoteId];
+                        const payload = {
+                            senderName: (registeredUser && registeredUser.name) ? registeredUser.name : myPeerId,
+                            platform: thread.platform,
+                            text: text
+                        };
+                        if (conn && conn.open) {
+                            conn.send(payload);
+                        } else {
+                            conn = peerInstance.connect(remoteId);
+                            conn.on('open', () => {
+                                bindDataConnection(conn);
+                                conn.send(payload);
+                            });
+                        }
+                    }
+
+                    chatInput.value = '';
+                    renderWhatsAppContacts(searchInput.value);
+                    renderActiveConversation();
+                });
+
+                // Voice Message Recording Button
+                const voiceBtn = document.getElementById('wa-voice-record-btn');
+                voiceBtn.addEventListener('click', async () => {
+                    if (!isRecordingVoice) {
+                        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+                            showToast(translations[currentLang].cameraFallback);
+                            return;
+                        }
+                        try {
+                            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                            audioChunks = [];
+                            mediaRecorder = new MediaRecorder(stream);
+                            mediaRecorder.ondataavailable = (ev) => {
+                                if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
+                            };
+                            mediaRecorder.onstop = () => {
+                                stream.getTracks().forEach((tr) => tr.stop());
+                                const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                                const audioUrl = URL.createObjectURL(blob);
+                                const thread = getActiveThread();
+                                const now = new Date();
+                                const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+                                thread.messages.push({
+                                    outgoing: true,
+                                    text: '🎤 Дауыстық хабарлама',
+                                    audioUrl: audioUrl,
+                                    time: timeStr
+                                });
+                                renderWhatsAppContacts(searchInput.value);
+                                renderActiveConversation();
+                            };
+                            mediaRecorder.start();
+                            isRecordingVoice = true;
+                            voiceBtn.classList.add('bg-rose-600', 'text-white', 'animate-pulse');
+                        } catch (err) {
+                            showToast(translations[currentLang].cameraFallback);
+                        }
+                    } else {
+                        isRecordingVoice = false;
+                        voiceBtn.classList.remove('bg-rose-600', 'text-white', 'animate-pulse');
+                        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                            mediaRecorder.stop();
+                        }
+                    }
+                });
+
+                // Send Media Attachment in Chat
+                document.getElementById('chat-media-input').addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    const mediaUrl = URL.createObjectURL(file);
+                    const thread = getActiveThread();
+                    const now = new Date();
+                    const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+
+                    thread.messages.push({
+                        outgoing: true,
+                        text: '',
+                        mediaUrl: mediaUrl,
+                        mediaType: file.type,
+                        time: timeStr
+                    });
+                    renderWhatsAppContacts(searchInput.value);
+                    renderActiveConversation();
+                });
+
+                // Audio & Video Call Controls
+                document.getElementById('btn-audio-call').addEventListener('click', () => startCall(false));
+                document.getElementById('btn-video-call').addEventListener('click', () => startCall(true));
+                document.getElementById('end-call-btn').addEventListener('click', () => stopActiveCall());
+
+                document.getElementById('toggle-mic-btn').addEventListener('click', () => {
+                    isMicMuted = !isMicMuted;
+                    if (activeMediaStream) {
+                        activeMediaStream.getAudioTracks().forEach((tr) => { tr.enabled = !isMicMuted; });
+                    }
+                    document.getElementById('mute-btn-text').textContent = isMicMuted ? '🔇 Off' : translations[currentLang].muteBtn;
+                });
+
+                document.getElementById('accept-incoming-call-btn').addEventListener('click', async () => {
+                    if (!incomingMediaCall) return;
+                    const call = incomingMediaCall;
+                    const withVideo = !!(call.metadata && call.metadata.withVideo);
+                    const acceptBtn = document.getElementById('accept-incoming-call-btn');
+                    const videoStage = document.getElementById('call-video-stage');
+                    const videoEl = document.getElementById('call-local-video');
+                    const remoteVideoEl = document.getElementById('call-remote-video');
+                    const avatarBox = document.getElementById('call-audio-avatar-box');
+                    const timerEl = document.getElementById('call-timer-text');
+
+                    acceptBtn.classList.add('hidden');
+                    try {
+                        activeMediaStream = await navigator.mediaDevices.getUserMedia({ video: withVideo, audio: true });
+                        if (withVideo) {
+                            videoEl.srcObject = activeMediaStream;
+                            videoStage.classList.remove('hidden');
+                            avatarBox.classList.add('hidden');
+                        }
+                        call.answer(activeMediaStream);
+                        activeMediaCall = call;
+                        call.on('stream', (remoteStream) => {
+                            remoteVideoEl.srcObject = remoteStream;
+                        });
+                        call.on('close', () => stopActiveCall());
+
+                        callSeconds = 0;
+                        callTimerInterval = setInterval(() => {
+                            callSeconds++;
+                            timerEl.textContent = formatCallDuration(callSeconds);
+                        }, 1000);
+                    } catch (err) {
+                        showToast(translations[currentLang].cameraFallback);
+                    }
+                });
+
+                // Zoom Controls
+                document.getElementById('zoom-toggle-mic-btn').addEventListener('click', () => {
+                    isZoomMicMuted = !isZoomMicMuted;
+                    if (zoomCamStream) {
+                        zoomCamStream.getAudioTracks().forEach((tr) => { tr.enabled = !isZoomMicMuted; });
+                    }
+                    document.getElementById('zoom-mic-label').textContent = isZoomMicMuted ? '🔇 Өшірулі' : 'Микрофон';
+                });
+
+                document.getElementById('zoom-toggle-cam-btn').addEventListener('click', async () => {
+                    const videoEl = document.getElementById('zoom-local-video');
+                    const placeholder = document.getElementById('zoom-local-placeholder');
+                    if (zoomCamStream) {
+                        zoomCamStream.getTracks().forEach((tr) => tr.stop());
+                        zoomCamStream = null;
+                        videoEl.classList.add('hidden');
+                        placeholder.classList.remove('hidden');
+                    } else if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                        try {
+                            zoomCamStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                            videoEl.srcObject = zoomCamStream;
+                            videoEl.classList.remove('hidden');
+                            placeholder.classList.add('hidden');
+                        } catch (err) {
+                            showToast(translations[currentLang].cameraFallback);
+                        }
+                    }
+                });
+
+                document.getElementById('zoom-share-screen-btn').addEventListener('click', async () => {
+                    const screenEl = document.getElementById('zoom-screen-video');
+                    const placeholder = document.getElementById('zoom-guest-placeholder');
+                    if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+                        try {
+                            zoomScreenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+                            screenEl.srcObject = zoomScreenStream;
+                            screenEl.classList.remove('hidden');
+                            placeholder.classList.add('hidden');
+                        } catch (err) {}
+                    }
+                });
+
+                document.getElementById('zoom-copy-link-btn').addEventListener('click', () => {
+                    const temp = document.createElement('input');
+                    temp.value = 'NewChat Zoom ID: 849-201-360 | Peer: ' + myPeerId;
+                    document.body.appendChild(temp);
+                    temp.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(temp);
+                    showToast(translations[currentLang].peerIdCopied);
+                });
+
+                document.getElementById('zoom-leave-btn').addEventListener('click', () => {
+                    if (zoomCamStream) {
+                        zoomCamStream.getTracks().forEach((tr) => tr.stop());
+                        zoomCamStream = null;
+                    }
+                    if (zoomScreenStream) {
+                        zoomScreenStream.getTracks().forEach((tr) => tr.stop());
+                        zoomScreenStream = null;
+                    }
+                    switchWorkspaceTab('chats');
+                });
+
+                document.getElementById('zoom-chat-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const inp = document.getElementById('zoom-chat-input');
+                    const msg = inp.value.trim();
+                    if (!msg) return;
+                    const box = document.getElementById('zoom-chat-messages');
+                    const item = document.createElement('div');
+                    item.className = 'bg-slate-800/80 rounded-xl px-3 py-1.5 text-slate-200';
+                    const sender = registeredUser ? registeredUser.name : 'Сіз';
+                    item.innerHTML = `<span class="font-bold text-sky-400">${sender}:</span> ${msg}`;
+                    box.appendChild(item);
+                    box.scrollTop = box.scrollHeight;
+                    inp.value = '';
+                });
+
+                // Photo & Video Vault Upload
+                document.getElementById('vault-file-input').addEventListener('change', (e) => {
+                    const files = Array.from(e.target.files || []);
+                    if (files.length === 0) return;
+                    files.forEach((f) => {
+                        const reader = new FileReader();
+                        reader.onload = (ev) => {
+                            savedVaultItems.unshift({
+                                name: f.name,
+                                type: f.type,
+                                url: ev.target.result
+                            });
+                            saveStateToLocal();
+                            renderVaultGrid();
+                        };
+                        reader.readAsDataURL(f);
+                    });
+                    showToast(translations[currentLang].toastMediaSaved);
+                });
+            }
+
+            window.onload = function () {
+                loadStateFromLocal();
+                initThreeScene();
+                initUIEvents();
+                const customPeer = (registeredUser && registeredUser.phone)
+                    ? ('NC-' + registeredUser.phone.replace(/\D/g, ''))
+                    : null;
+                initPeerNetwork(customPeer && customPeer.length > 5 ? customPeer : null);
+                applyGalaxyTheme(isDayMode ? 'day' : 'night', false);
+                applyLanguage(currentLang, false);
+                animate();
+            };
+        })();
+    </script>
+</body>
+</html>
