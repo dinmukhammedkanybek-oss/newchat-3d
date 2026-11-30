@@ -7,6 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         * {
@@ -166,15 +167,30 @@
                 <input id="rotation-speed-slider" type="range" min="0" max="3" step="0.1" value="1"
                     class="w-full accent-sky-400 cursor-pointer">
             </div>
+
+            <!-- Site / Peer QR Code Generator -->
+            <div class="space-y-2.5 pt-2 border-t border-slate-700/70">
+                <div class="flex items-center justify-between">
+                    <span id="qr-section-label" class="text-xs font-semibold uppercase tracking-wider text-slate-400">QR-код</span>
+                    <button id="toggle-qr-btn" type="button"
+                        class="px-3 py-1 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 text-xs font-bold cursor-pointer">
+                        QR показать / скрыть
+                    </button>
+                </div>
+                <div id="qr-code-box" class="hidden flex-col items-center gap-2 bg-slate-900/90 p-3 rounded-2xl border border-slate-700/70">
+                    <div id="qr-canvas-holder" class="p-2 bg-white rounded-xl"></div>
+                    <p id="qr-target-caption" class="text-[11px] text-sky-300 font-mono break-all text-center"></p>
+                </div>
+            </div>
         </div>
     </div>
 
     <!-- ========================================== -->
-    <!-- MODAL 2: CREATE ACCOUNT (REGISTRATION)     -->
+    <!-- MODAL 2: CREATE ACCOUNT                    -->
     <!-- ========================================== -->
     <div id="account-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
-        <div class="glass-panel w-full max-w-md rounded-3xl p-5 sm:p-6 text-slate-100">
-            <div class="flex items-center justify-between border-b border-slate-700/70 pb-3 mb-4">
+        <div class="glass-panel w-full max-w-sm rounded-3xl p-5 sm:p-6 text-slate-100 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-700/70 pb-3">
                 <h2 id="account-modal-title" class="text-lg font-bold text-white">Аккаунт жасау (Тіркелу)</h2>
                 <button id="close-account-btn" type="button"
                     class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer">
@@ -182,364 +198,387 @@
                 </button>
             </div>
 
-            <form id="register-form" class="space-y-4">
-                <!-- Avatar Upload -->
-                <div class="flex items-center gap-4 bg-slate-900/80 p-3 rounded-2xl border border-slate-700/70">
+            <form id="register-account-form" class="space-y-3.5">
+                <div class="flex items-center gap-3">
                     <img id="reg-avatar-preview" src="https://placehold.co/96x96/0ea5e9/ffffff?text=NC" alt="Avatar"
-                        class="w-16 h-16 rounded-full object-cover border-2 border-sky-400 shrink-0">
-                    <div class="space-y-1.5">
-                        <label id="reg-avatar-label" class="block text-xs font-semibold text-slate-300">Профиль фотосы (Аватар)</label>
-                        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 text-xs font-semibold cursor-pointer transition-all">
-                            <span>📷</span>
+                        class="w-14 h-14 rounded-full object-cover border-2 border-sky-400">
+                    <div class="space-y-1">
+                        <p id="reg-avatar-label" class="text-xs font-semibold text-slate-400">Профиль фотосы (Аватар)</p>
+                        <label class="inline-block px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-sky-300 cursor-pointer">
                             <span id="reg-upload-btn-text">Фото таңдау</span>
                             <input id="reg-avatar-input" type="file" accept="image/*" class="hidden">
                         </label>
                     </div>
                 </div>
 
-                <!-- Full Name -->
-                <div class="space-y-1">
-                    <label id="reg-name-label" class="block text-xs font-semibold text-slate-300">Аты-жөніңіз</label>
-                    <input id="reg-name-input" type="text" required placeholder="Мысалы: Әлихан Нұрланұлы"
-                        class="w-full bg-slate-900/90 border border-slate-700 focus:border-sky-400 rounded-2xl px-4 py-2.5 text-sm text-white outline-none">
+                <div>
+                    <label id="reg-name-label" class="block text-xs font-semibold text-slate-400 mb-1">Аты-жөніңіз</label>
+                    <input id="reg-name-input" type="text" required placeholder="Мысалы: Дінмұхаммед"
+                        class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-900/90 border border-slate-700 text-sm text-white outline-none focus:border-sky-400">
                 </div>
 
-                <!-- Phone Number -->
-                <div class="space-y-1">
-                    <label id="reg-phone-label" class="block text-xs font-semibold text-slate-300">Телефон нөміріңіз</label>
-                    <div class="flex items-center bg-slate-900/90 border border-slate-700 focus-within:border-sky-400 rounded-2xl overflow-hidden">
-                        <span class="px-3.5 py-2.5 bg-slate-800 text-sky-400 font-bold text-sm border-r border-slate-700">+7</span>
-                        <input id="reg-phone-input" type="tel" required placeholder="(700) 123-45-67"
-                            class="w-full bg-transparent px-3.5 py-2.5 text-sm text-white outline-none">
-                    </div>
+                <div>
+                    <label id="reg-phone-label" class="block text-xs font-semibold text-slate-400 mb-1">Телефон нөміріңіз (ID үшін)</label>
+                    <input id="reg-phone-input" type="tel" required placeholder="+7 777 123 45 67"
+                        class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-900/90 border border-slate-700 text-sm text-white outline-none focus:border-sky-400">
                 </div>
 
-                <!-- Password -->
-                <div class="space-y-1">
-                    <label id="reg-pass-label" class="block text-xs font-semibold text-slate-300">Құпия сөз</label>
-                    <input id="reg-pass-input" type="password" required minlength="4" placeholder="••••••••"
-                        class="w-full bg-slate-900/90 border border-slate-700 focus:border-sky-400 rounded-2xl px-4 py-2.5 text-sm text-white outline-none">
+                <div>
+                    <label id="reg-pass-label" class="block text-xs font-semibold text-slate-400 mb-1">Құпия сөз</label>
+                    <input id="reg-pass-input" type="password" required placeholder="••••••••"
+                        class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-900/90 border border-slate-700 text-sm text-white outline-none focus:border-sky-400">
                 </div>
 
-                <div class="flex items-center gap-2">
-                    <button id="reg-submit-btn" type="submit"
-                        class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-400 hover:to-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg transition-all active:scale-98 cursor-pointer">
+                <div class="flex gap-2 pt-1">
+                    <button type="submit" id="reg-submit-btn"
+                        class="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 hover:opacity-95 text-slate-950 font-bold text-sm cursor-pointer">
                         Тіркелу және сақтау
                     </button>
-                    <button id="logout-account-btn" type="button" title="Аккаунттан шығу"
-                        class="hidden px-4 py-3 rounded-2xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 font-bold text-sm transition-all cursor-pointer">
-                        🚪
+                    <button type="button" id="logout-account-btn"
+                        class="hidden px-3.5 py-2.5 rounded-2xl bg-rose-600/20 border border-rose-500/40 text-rose-300 text-xs font-bold cursor-pointer">
+                        Шығу
                     </button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- ============================================================== -->
-    <!-- MODAL 3: SUPER CHAT (WHATSAPP + TELEGRAM + ZOOM + MEDIA VAULT) -->
-    <!-- ============================================================== -->
+    <!-- ====================================================== -->
+    <!-- MODAL 3: WORKSPACE (WHATSAPP + TELEGRAM + ZOOM + VAULT)-->
+    <!-- ====================================================== -->
     <div id="workspace-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-md">
-        <div class="w-full max-w-6xl h-[92vh] sm:h-[86vh] rounded-3xl overflow-hidden border border-[#2a3942] bg-[#111b21] shadow-2xl flex flex-col">
+        <div class="w-full max-w-5xl h-[92vh] sm:h-[86vh] rounded-3xl overflow-hidden bg-[#111b21] border border-[#2a3942] shadow-2xl flex flex-col">
 
-            <!-- Top Unified Super-App Header -->
-            <div class="bg-[#202c33] px-3 sm:px-5 py-2.5 border-b border-[#2a3942] flex flex-wrap items-center justify-between gap-2">
-                <!-- User Profile Info -->
-                <div class="flex items-center gap-2.5">
-                    <img id="ws-user-avatar" src="https://placehold.co/80x80/00a884/111b21?text=NC" alt="User"
-                        class="w-9 h-9 rounded-full object-cover border border-[#00a884]">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <span id="ws-user-name" class="text-sm font-bold text-[#e9edef]">Қонақ</span>
-                            <span class="w-2 h-2 rounded-full bg-[#00a884]"></span>
-                        </div>
-                        <p id="ws-user-phone" class="text-[11px] text-[#8696a0]">NewChat • WhatsApp • Telegram • Zoom</p>
+            <!-- Top Workspace Header & Tabs -->
+            <div class="px-3 sm:px-5 py-2.5 bg-[#202c33] border-b border-[#2a3942] flex items-center justify-between gap-2 relative">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <!-- 3-Line Hamburger Menu Button (WhatsApp / Telegram / Zoom style) -->
+                    <button id="ws-hamburger-btn" type="button" title="Мәзір (Баптаулар)"
+                        class="w-9 h-9 rounded-xl bg-[#2a3942] hover:bg-[#00a884] hover:text-[#111b21] text-white flex flex-col items-center justify-center gap-1 shrink-0 transition-colors cursor-pointer">
+                        <span class="w-4 h-0.5 bg-current rounded-full"></span>
+                        <span class="w-4 h-0.5 bg-current rounded-full"></span>
+                        <span class="w-4 h-0.5 bg-current rounded-full"></span>
+                    </button>
+
+                    <img id="ws-user-avatar" src="https://placehold.co/40x40/00a884/111b21?text=NC" alt="User"
+                        class="w-9 h-9 rounded-full object-cover border border-emerald-400 shrink-0">
+                    <div class="min-w-0">
+                        <p id="ws-user-name" class="text-sm font-bold text-white truncate">Қонақ</p>
+                        <p id="ws-user-phone" class="text-[11px] text-[#8696a0] truncate">NewChat • P2P Network</p>
                     </div>
                 </div>
 
-                <!-- Main Mode Switcher Tabs: Chats (WA+TG) | Zoom Conference | Photo/Video Vault -->
-                <div class="flex items-center bg-[#111b21] p-1 rounded-2xl border border-[#2a3942] gap-1">
+                <!-- Mode Switch Tabs -->
+                <div class="flex items-center gap-1.5 bg-[#111b21] p-1 rounded-2xl border border-[#2a3942]">
                     <button id="tab-chats-btn" type="button"
-                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#00a884] text-[#111b21] transition-all cursor-pointer flex items-center gap-1.5">
-                        <span>💬</span>
-                        <span id="tab-chats-text">Чаттар (WA / TG)</span>
+                        class="px-3 py-1.5 rounded-xl bg-[#00a884] text-[#111b21] text-xs font-bold transition-all cursor-pointer">
+                        <span id="tab-chats-text">Чаттар</span>
                     </button>
                     <button id="tab-zoom-btn" type="button"
-                        class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#aebac1] hover:text-white transition-all cursor-pointer flex items-center gap-1.5">
-                        <span>🎥</span>
+                        class="px-3 py-1.5 rounded-xl text-[#8696a0] hover:text-white text-xs font-bold transition-all cursor-pointer">
                         <span id="tab-zoom-text">Zoom</span>
                     </button>
                     <button id="tab-vault-btn" type="button"
-                        class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#aebac1] hover:text-white transition-all cursor-pointer flex items-center gap-1.5">
-                        <span>🖼️</span>
+                        class="px-3 py-1.5 rounded-xl text-[#8696a0] hover:text-white text-xs font-bold transition-all cursor-pointer">
                         <span id="tab-vault-text">Қойма</span>
                     </button>
                 </div>
 
-                <!-- Close Workspace Button -->
                 <button id="close-workspace-btn" type="button"
-                    class="w-9 h-9 rounded-full bg-[#2a3942] hover:bg-rose-600/80 text-white flex items-center justify-center transition-colors cursor-pointer">
+                    class="w-8 h-8 rounded-full bg-[#2a3942] hover:bg-rose-600 text-white flex items-center justify-center shrink-0 cursor-pointer">
                     ✕
                 </button>
             </div>
 
-            <!-- ================================================ -->
-            <!-- SECTION A: WHATSAPP + TELEGRAM UNIFIED MESSENGER -->
-            <!-- ================================================ -->
-            <div id="section-chats" class="flex-1 flex overflow-hidden">
-                <!-- Left Sidebar: Network ID + Filter + Contact List -->
-                <div id="wa-sidebar" class="w-full md:w-80 lg:w-96 border-r border-[#222e35] bg-[#111b21] flex flex-col shrink-0">
-                    <!-- Platform Filter Pills (All / WhatsApp / Telegram) -->
-                    <div class="px-3 pt-2.5 pb-1.5 flex items-center gap-1.5 bg-[#111b21]">
-                        <button data-filter="all" type="button"
-                            class="filter-pill px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#00a884]/20 text-[#00a884] border border-[#00a884]/40 cursor-pointer">
-                            Барлығы
-                        </button>
-                        <button data-filter="wa" type="button"
-                            class="filter-pill px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#202c33] text-[#8696a0] hover:text-white cursor-pointer">
-                            WhatsApp
-                        </button>
-                        <button data-filter="tg" type="button"
-                            class="filter-pill px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#202c33] text-[#8696a0] hover:text-sky-400 cursor-pointer">
-                            Telegram
-                        </button>
+            <!-- 3-Line Drawer Menu Overlay (WhatsApp / Telegram / Zoom Settings) -->
+            <div id="ws-drawer-backdrop" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex">
+                <div class="w-80 sm:w-96 h-full bg-[#111b21] border-r border-[#2a3942] flex flex-col justify-between p-4 shadow-2xl overflow-y-auto">
+                    <div class="space-y-4">
+                        <!-- Drawer Profile Header -->
+                        <div class="flex items-center justify-between border-b border-[#2a3942] pb-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <img id="drawer-user-avatar" src="https://placehold.co/48x48/00a884/111b21?text=NC" alt=""
+                                    class="w-12 h-12 rounded-full object-cover border-2 border-emerald-400">
+                                <div class="min-w-0">
+                                    <p id="drawer-user-name" class="text-sm font-bold text-white truncate">Қонақ</p>
+                                    <div class="flex items-center gap-1.5 mt-0.5">
+                                        <p id="drawer-peer-id" class="text-[11px] font-mono text-emerald-400 truncate">NC-....</p>
+                                        <button id="drawer-copy-id-btn" type="button" title="ID көшіру"
+                                            class="px-1.5 py-0.5 rounded bg-[#202c33] hover:bg-emerald-600 text-[10px] text-white font-bold cursor-pointer">
+                                            📋
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <button id="close-ws-drawer-btn" type="button"
+                                class="w-8 h-8 rounded-full bg-[#202c33] hover:bg-rose-600 text-white flex items-center justify-center cursor-pointer">
+                                ✕
+                            </button>
+                        </div>
+
+                        <!-- Quick Navigation & Account Section -->
+                        <div class="space-y-1 text-xs sm:text-sm font-semibold">
+                            <p id="drawer-sec-acc-label" class="px-2 text-[10px] font-bold uppercase tracking-wider text-[#8696a0]">Аккаунт және Бөлімдер</p>
+                            <button id="drawer-edit-profile-btn" type="button"
+                                class="w-full px-3 py-2 rounded-xl hover:bg-[#202c33] text-slate-200 flex items-center gap-3 text-left cursor-pointer">
+                                <span>👤</span>
+                                <span id="drawer-edit-profile-text">Профильді өзгерту (Аты, Фото, Нөмір)</span>
+                            </button>
+                            <button id="drawer-add-contact-btn" type="button"
+                                class="w-full px-3 py-2 rounded-xl hover:bg-[#202c33] text-slate-200 flex items-center gap-3 text-left cursor-pointer">
+                                <span>➕</span>
+                                <span id="drawer-add-contact-text">Жаңа контакт қосу (+ Қосу)</span>
+                            </button>
+                            <button id="drawer-zoom-room-btn" type="button"
+                                class="w-full px-3 py-2 rounded-xl hover:bg-[#202c33] text-slate-200 flex items-center gap-3 text-left cursor-pointer">
+                                <span>📹</span>
+                                <span id="drawer-zoom-room-text">Zoom конференция залы</span>
+                            </button>
+                            <button id="drawer-vault-btn" type="button"
+                                class="w-full px-3 py-2 rounded-xl hover:bg-[#202c33] text-slate-200 flex items-center gap-3 text-left cursor-pointer">
+                                <span>🖼️</span>
+                                <span id="drawer-vault-text">Сақталған медиа қоймасы</span>
+                            </button>
+                            <button id="drawer-qr-btn" type="button"
+                                class="w-full px-3 py-2 rounded-xl hover:bg-[#202c33] text-slate-200 flex items-center gap-3 text-left cursor-pointer">
+                                <span>📱</span>
+                                <span id="drawer-qr-text">Менің QR-кодым (Бөлісу)</span>
+                            </button>
+                        </div>
+
+                        <!-- Full Chat & Appearance Settings inside 3-Line Menu -->
+                        <div class="space-y-2.5 pt-2 border-t border-[#2a3942]">
+                            <p id="drawer-sec-settings-label" class="px-2 text-[10px] font-bold uppercase tracking-wider text-[#8696a0]">Толық Баптаулар (WA / TG / Zoom)</p>
+
+                            <!-- Language Switcher inside Drawer -->
+                            <div class="px-2 space-y-1">
+                                <span id="drawer-lang-label" class="text-xs text-slate-300 font-semibold">🌐 Тіл / Язык / Language</span>
+                                <div class="grid grid-cols-3 gap-1.5">
+                                    <button type="button" data-drawer-lang="kz" class="drawer-lang-btn py-1.5 rounded-lg bg-[#00a884] text-[#111b21] text-xs font-bold cursor-pointer">KZ</button>
+                                    <button type="button" data-drawer-lang="rus" class="drawer-lang-btn py-1.5 rounded-lg bg-[#202c33] text-slate-300 text-xs font-bold cursor-pointer">RUS</button>
+                                    <button type="button" data-drawer-lang="engl" class="drawer-lang-btn py-1.5 rounded-lg bg-[#202c33] text-slate-300 text-xs font-bold cursor-pointer">ENGL</button>
+                                </div>
+                            </div>
+
+                            <!-- Galaxy Theme Toggle inside Drawer -->
+                            <div class="px-2 space-y-1">
+                                <span id="drawer-galaxy-label" class="text-xs text-slate-300 font-semibold">🌓 Галактика фоны (Түн / Күн)</span>
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <button id="drawer-theme-night" type="button" class="py-1.5 rounded-lg bg-sky-500/20 border border-sky-400 text-sky-300 text-xs font-bold cursor-pointer">🌙 <span id="drawer-night-text">Түн (Ай)</span></button>
+                                    <button id="drawer-theme-day" type="button" class="py-1.5 rounded-lg bg-[#202c33] border border-[#2a3942] text-slate-300 text-xs font-bold cursor-pointer">☀️ <span id="drawer-day-text">Күн (Күн)</span></button>
+                                </div>
+                            </div>
+
+                            <!-- Chat Wallpaper Theme -->
+                            <div class="px-2 space-y-1">
+                                <span id="drawer-chat-theme-label" class="text-xs text-slate-300 font-semibold">🎨 Чат тақырыбы (Түсі)</span>
+                                <div class="grid grid-cols-3 gap-1.5">
+                                    <button type="button" data-chat-bg="#0b141a" class="drawer-bg-btn py-1.5 rounded-lg bg-[#0b141a] border border-emerald-400 text-[11px] text-emerald-300 font-bold cursor-pointer">WhatsApp</button>
+                                    <button type="button" data-chat-bg="#0f172a" class="drawer-bg-btn py-1.5 rounded-lg bg-[#0f172a] border border-[#2a3942] text-[11px] text-sky-300 font-bold cursor-pointer">Telegram</button>
+                                    <button type="button" data-chat-bg="#1a1025" id="drawer-bg-space-btn" class="drawer-bg-btn py-1.5 rounded-lg bg-[#1a1025] border border-[#2a3942] text-[11px] text-purple-300 font-bold cursor-pointer">Космос</button>
+                                </div>
+                            </div>
+
+                            <!-- Toggle Switches: Sound & Online Status -->
+                            <label class="px-2 py-1.5 rounded-xl hover:bg-[#202c33] flex items-center justify-between cursor-pointer">
+                                <span id="drawer-sound-label" class="text-xs text-slate-200 font-semibold">🔔 Хабарлама дыбысы</span>
+                                <input id="drawer-sound-toggle" type="checkbox" checked class="w-4 h-4 accent-emerald-500 cursor-pointer">
+                            </label>
+
+                            <label class="px-2 py-1.5 rounded-xl hover:bg-[#202c33] flex items-center justify-between cursor-pointer">
+                                <span id="drawer-online-label" class="text-xs text-slate-200 font-semibold">🟢 «Желіде» мәртебесін көрсету</span>
+                                <input id="drawer-online-toggle" type="checkbox" checked class="w-4 h-4 accent-emerald-500 cursor-pointer">
+                            </label>
+
+                            <button id="drawer-app-settings-btn" type="button"
+                                class="w-full px-3 py-2 rounded-xl hover:bg-[#202c33] text-sky-300 text-xs font-semibold flex items-center gap-3 text-left cursor-pointer">
+                                <span>⚙️</span>
+                                <span id="drawer-speed-text">3D логотип айналу жылдамдығы</span>
+                            </button>
+
+                            <button id="drawer-clear-history-btn" type="button"
+                                class="w-full px-3 py-2 rounded-xl hover:bg-rose-950/50 text-rose-400 text-xs font-semibold flex items-center gap-3 text-left cursor-pointer">
+                                <span>🧹</span>
+                                <span id="drawer-clear-text">Ағымдағы чатты тазалау</span>
+                            </button>
+                        </div>
                     </div>
 
-                    <!-- Search & Live Network ID Bar -->
-                    <div class="p-2.5 bg-[#111b21] border-b border-[#222e35] space-y-2">
-                        <!-- My Live Network ID Banner -->
-                        <div class="flex items-center justify-between gap-2 bg-[#182229] border border-[#2a3942] rounded-xl px-2.5 py-1.5">
-                            <div class="min-w-0">
-                                <span id="my-peer-label" class="text-[10px] text-[#8696a0] block">Менің желілік ID (басқа адамға беріңіз):</span>
-                                <span id="my-peer-id-text" class="text-xs font-mono font-bold text-[#00a884] truncate block">Қосылуда...</span>
-                            </div>
-                            <button id="copy-my-peer-id-btn" type="button"
-                                class="px-2.5 py-1 rounded-lg bg-[#2a3942] hover:bg-[#374248] text-white text-[11px] font-bold cursor-pointer shrink-0">
-                                📋 ID
+                    <div class="pt-3 mt-3 border-t border-[#2a3942] text-[11px] text-[#8696a0] flex items-center justify-between">
+                        <span>NewChat Super App</span>
+                        <span class="text-emerald-400 font-bold">WA • TG • Zoom</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 1: CHATS (WHATSAPP & TELEGRAM P2P) -->
+            <div id="view-chats" class="flex-1 flex overflow-hidden">
+                <!-- Left Contact & Peer ID Sidebar -->
+                <div id="wa-sidebar" class="w-full md:w-80 bg-[#111b21] border-r border-[#2a3942] flex flex-col">
+                    <!-- My Network Peer ID Card -->
+                    <div class="p-3 bg-[#182229] border-b border-[#2a3942] space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span id="my-peer-label" class="text-[11px] font-semibold text-[#8696a0]">Менің желілік ID:</span>
+                            <span id="peer-status-dot" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">⏳ Қосылуда...</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <code id="my-peer-id-text" class="flex-1 px-2 py-1.5 rounded-xl bg-[#0b141a] border border-[#2a3942] text-emerald-400 font-mono text-xs font-bold truncate">NC-....</code>
+                            <button id="copy-my-peer-btn" type="button" title="ID көшіру"
+                                class="px-2 py-1.5 rounded-xl bg-[#2a3942] hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer">
+                                📋
+                            </button>
+                            <button id="open-add-peer-btn" type="button" title="Адам қосу"
+                                class="px-2.5 py-1.5 rounded-xl bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] text-xs font-extrabold cursor-pointer">
+                                + Қосу
+                            </button>
+                            <button id="remove-active-peer-btn" type="button" title="Контактіні алу (өшіру)"
+                                class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold cursor-pointer">
+                                - Алу
                             </button>
                         </div>
 
-                        <div class="flex items-center gap-2">
-                            <div class="flex-1 flex items-center bg-[#202c33] rounded-xl px-3 py-1.5">
-                                <svg class="w-4 h-4 text-[#8696a0] mr-2 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-                                </svg>
-                                <input id="wa-search-input" type="text" placeholder="Іздеу..."
-                                    class="w-full bg-transparent text-xs sm:text-sm text-[#e9edef] placeholder-[#8696a0] outline-none">
+                        <!-- Inline Add Friend / Peer ID Form -->
+                        <div id="add-peer-box" class="hidden pt-1 space-y-1.5">
+                            <input id="peer-friend-name-input" type="text" placeholder="Досыңыздың аты"
+                                class="w-full px-2.5 py-1.5 rounded-xl bg-[#0b141a] border border-[#2a3942] text-xs text-white outline-none focus:border-emerald-400">
+                            <div class="flex gap-1.5">
+                                <input id="peer-friend-id-input" type="text" placeholder="Досыңыздың ID (мыс: NC-4821)"
+                                    class="flex-1 px-2.5 py-1.5 rounded-xl bg-[#0b141a] border border-[#2a3942] text-xs font-mono text-white outline-none focus:border-emerald-400">
+                                <button id="connect-peer-btn" type="button"
+                                    class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer">
+                                    OK
+                                </button>
                             </div>
-                            <button id="wa-toggle-add-contact-btn" type="button" title="Жаңа контакт қосу"
-                                class="bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] font-bold w-9 h-9 rounded-xl flex items-center justify-center text-lg transition-colors cursor-pointer shrink-0">
-                                +
-                            </button>
                         </div>
                     </div>
 
-                    <!-- Inline Add New Contact / Remote Peer Form -->
-                    <form id="wa-add-contact-form" class="hidden p-3 bg-[#182229] border-b border-[#222e35] space-y-2">
-                        <div class="grid grid-cols-2 gap-1.5 text-xs">
-                            <label class="flex items-center gap-1.5 bg-[#202c33] px-2.5 py-1.5 rounded-lg cursor-pointer text-[#e9edef]">
-                                <input type="radio" name="threadType" value="wa" checked class="accent-[#00a884]">
-                                <span>💬 WhatsApp</span>
-                            </label>
-                            <label class="flex items-center gap-1.5 bg-[#202c33] px-2.5 py-1.5 rounded-lg cursor-pointer text-sky-300">
-                                <input type="radio" name="threadType" value="tg" class="accent-sky-400">
-                                <span>✈️ Telegram</span>
-                            </label>
+                    <!-- Search & Platform Filter -->
+                    <div class="p-2.5 border-b border-[#2a3942] space-y-2">
+                        <input id="wa-search-input" type="text" placeholder="Іздеу (аты немесе NC-ID)..."
+                            class="w-full px-3 py-1.5 rounded-xl bg-[#202c33] text-xs text-white placeholder-[#8696a0] outline-none">
+                        <div class="grid grid-cols-3 gap-1 text-[11px] font-bold">
+                            <button id="filter-all-btn" data-platform="all" type="button" class="platform-filter-btn py-1 rounded-lg bg-[#00a884] text-[#111b21] cursor-pointer">Барлығы</button>
+                            <button data-platform="wa" type="button" class="platform-filter-btn py-1 rounded-lg bg-[#202c33] text-[#8696a0] cursor-pointer">WhatsApp</button>
+                            <button data-platform="tg" type="button" class="platform-filter-btn py-1 rounded-lg bg-[#202c33] text-[#8696a0] cursor-pointer">Telegram</button>
                         </div>
-                        <input id="wa-new-contact-name" type="text" required placeholder="Аты-жөні немесе Арна аты"
-                            class="w-full bg-[#202c33] border border-[#2a3942] rounded-xl px-3 py-1.5 text-xs text-[#e9edef] outline-none">
-                        <div class="flex items-center gap-2">
-                            <input id="wa-new-contact-phone" type="text" required placeholder="Досыңыздың ID-і (мысалы: NC-4821)"
-                                class="flex-1 bg-[#202c33] border border-[#2a3942] rounded-xl px-3 py-1.5 text-xs text-[#e9edef] outline-none">
-                            <button id="wa-save-contact-btn" type="submit"
-                                class="bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] font-bold px-3 py-1.5 rounded-xl text-xs cursor-pointer">
-                                OK
-                            </button>
-                        </div>
-                    </form>
+                    </div>
 
-                    <!-- Thread List -->
-                    <div id="wa-contact-list" class="flex-1 overflow-y-auto divide-y divide-[#222e35]/60"></div>
+                    <!-- Contacts List -->
+                    <div id="wa-contact-list" class="flex-1 overflow-y-auto divide-y divide-[#202c33]"></div>
                 </div>
 
-                <!-- Right Conversation Pane -->
+                <!-- Right Active Conversation Pane -->
                 <div id="wa-conversation-pane" class="hidden md:flex flex-1 flex-col wa-chat-bg">
-                    <!-- Active Chat Header -->
-                    <div class="bg-[#202c33] px-3 sm:px-4 py-2.5 border-b border-[#222e35] flex items-center justify-between">
-                        <div class="flex items-center gap-2.5">
-                            <button id="wa-mobile-back-btn" type="button"
-                                class="md:hidden text-[#aebac1] hover:text-white p-1.5 rounded-lg bg-[#2a3942] cursor-pointer">
+                    <!-- Conversation Header -->
+                    <div class="px-3 sm:px-4 py-2.5 bg-[#202c33] border-b border-[#2a3942] flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <button id="mobile-back-chats-btn" type="button"
+                                class="md:hidden px-2 py-1 rounded-lg bg-[#2a3942] text-white text-xs font-bold cursor-pointer">
                                 ←
                             </button>
-                            <img id="active-chat-avatar" src="https://placehold.co/80x80/00a884/111b21?text=S" alt="Chat"
-                                class="w-9 h-9 rounded-full object-cover">
-                            <div>
+                            <img id="active-chat-avatar" src="https://placehold.co/80x80/00a884/111b21?text=★" alt=""
+                                class="w-9 h-9 rounded-full object-cover shrink-0">
+                            <div class="min-w-0">
                                 <div class="flex items-center gap-1.5">
-                                    <h3 id="active-chat-name" class="text-sm font-bold text-[#e9edef]">Сақталған хабарламалар</h3>
+                                    <h3 id="active-chat-name" class="text-sm font-bold text-white truncate">Сақталған хабарламалар</h3>
                                     <span id="active-chat-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-[#00a884]/20 text-[#00a884] font-bold">WA</span>
                                 </div>
-                                <p id="active-chat-status" class="text-[11px] text-[#00a884]">желіде</p>
+                                <p id="active-chat-status" class="text-[11px] text-[#8696a0] truncate">желіде</p>
                             </div>
                         </div>
 
-                        <!-- Call & Quick Zoom Actions -->
-                        <div class="flex items-center gap-1.5 sm:gap-2">
-                            <button id="btn-clear-chat" type="button" title="Чатты тазарту"
-                                class="p-2 rounded-xl bg-[#2a3942] hover:bg-rose-600 text-[#e9edef] transition-colors cursor-pointer">
-                                🧹
-                            </button>
-                            <button id="btn-audio-call" type="button" title="Аудио звонок"
-                                class="p-2 rounded-xl bg-[#2a3942] hover:bg-[#00a884] hover:text-[#111b21] text-[#e9edef] transition-colors cursor-pointer">
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button id="btn-audio-call" type="button" title="Аудио қоңырау"
+                                class="w-9 h-9 rounded-full bg-[#2a3942] hover:bg-[#00a884] hover:text-[#111b21] text-white flex items-center justify-center transition-colors cursor-pointer">
                                 📞
                             </button>
-                            <button id="btn-video-call" type="button" title="Видео звонок"
-                                class="p-2 rounded-xl bg-[#2a3942] hover:bg-[#00a884] hover:text-[#111b21] text-[#e9edef] transition-colors cursor-pointer">
+                            <button id="btn-video-call" type="button" title="Видео қоңырау"
+                                class="w-9 h-9 rounded-full bg-[#2a3942] hover:bg-sky-500 text-white flex items-center justify-center transition-colors cursor-pointer">
                                 📹
-                            </button>
-                            <button id="btn-quick-zoom" type="button" title="Zoom конференция"
-                                class="px-2.5 py-1.5 rounded-xl bg-sky-600/25 hover:bg-sky-500 text-sky-300 hover:text-white border border-sky-500/40 text-xs font-bold transition-colors cursor-pointer">
-                                Zoom
                             </button>
                         </div>
                     </div>
 
-                    <!-- Messages Scroll Area -->
-                    <div id="wa-messages-container" class="flex-1 overflow-y-auto p-3 sm:p-5 space-y-2.5"></div>
+                    <!-- Messages Feed -->
+                    <div id="wa-messages-container" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2.5"></div>
 
-                    <!-- Quick Emoji Bar -->
-                    <div id="wa-emoji-bar" class="bg-[#182229] px-3 py-1.5 border-t border-[#222e35] flex items-center gap-1.5 overflow-x-auto">
-                        <button type="button" data-emoji="😊" class="quick-emoji-btn px-2 py-0.5 rounded-lg hover:bg-[#2a3942] text-sm cursor-pointer">😊</button>
-                        <button type="button" data-emoji="😂" class="quick-emoji-btn px-2 py-0.5 rounded-lg hover:bg-[#2a3942] text-sm cursor-pointer">😂</button>
-                        <button type="button" data-emoji="❤️" class="quick-emoji-btn px-2 py-0.5 rounded-lg hover:bg-[#2a3942] text-sm cursor-pointer">❤️</button>
-                        <button type="button" data-emoji="👍" class="quick-emoji-btn px-2 py-0.5 rounded-lg hover:bg-[#2a3942] text-sm cursor-pointer">👍</button>
-                        <button type="button" data-emoji="🔥" class="quick-emoji-btn px-2 py-0.5 rounded-lg hover:bg-[#2a3942] text-sm cursor-pointer">🔥</button>
-                        <button type="button" data-emoji="🎉" class="quick-emoji-btn px-2 py-0.5 rounded-lg hover:bg-[#2a3942] text-sm cursor-pointer">🎉</button>
-                        <button type="button" data-emoji="🙏" class="quick-emoji-btn px-2 py-0.5 rounded-lg hover:bg-[#2a3942] text-sm cursor-pointer">🙏</button>
-                    </div>
-
-                    <!-- Bottom Message Composer -->
-                    <form id="wa-message-form" class="bg-[#202c33] px-3 py-2.5 border-t border-[#222e35] flex items-center gap-2">
-                        <label title="Фото немесе видео жіберу"
-                            class="p-2 rounded-xl bg-[#2a3942] hover:bg-[#374248] text-[#aebac1] hover:text-white cursor-pointer transition-colors shrink-0">
+                    <!-- Message Input Bar -->
+                    <form id="wa-send-form" class="p-2.5 bg-[#202c33] border-t border-[#2a3942] flex items-center gap-2">
+                        <label title="Фото / Видео жіберу"
+                            class="w-9 h-9 rounded-full bg-[#2a3942] hover:bg-slate-600 text-white flex items-center justify-center cursor-pointer shrink-0">
                             📎
                             <input id="chat-media-input" type="file" accept="image/*,video/*" class="hidden">
                         </label>
-                        <button id="wa-voice-record-btn" type="button" title="Дауыстық хабарлама жазу"
-                            class="p-2 rounded-xl bg-[#2a3942] hover:bg-emerald-600 text-[#aebac1] hover:text-white transition-colors shrink-0 cursor-pointer">
-                            🎤
-                        </button>
                         <input id="wa-message-input" type="text" autocomplete="off" placeholder="Хабарлама жазыңыз..."
-                            class="flex-1 bg-[#2a3942] text-sm text-[#e9edef] placeholder-[#8696a0] rounded-2xl px-4 py-2.5 outline-none">
+                            class="flex-1 px-3.5 py-2 rounded-2xl bg-[#2a3942] text-sm text-white placeholder-[#8696a0] outline-none">
                         <button type="submit"
-                            class="bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] font-bold px-4 py-2.5 rounded-2xl text-sm transition-colors cursor-pointer shrink-0">
+                            class="px-4 py-2 rounded-2xl bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] font-bold text-sm cursor-pointer shrink-0">
                             ➤
                         </button>
                     </form>
                 </div>
             </div>
 
-            <!-- ================================================ -->
-            <!-- SECTION B: ZOOM VIDEO CONFERENCE ROOM            -->
-            <!-- ================================================ -->
-            <div id="section-zoom" class="hidden flex-1 flex flex-col lg:flex-row bg-[#0b101b] overflow-hidden">
-                <!-- Video Stage -->
-                <div class="flex-1 flex flex-col p-3 sm:p-5 justify-between">
-                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
-                        <div>
-                            <h3 id="zoom-room-title" class="text-sm sm:text-base font-bold text-white">NewChat Zoom Бейнеконференция залы</h3>
-                            <p id="zoom-room-id" class="text-xs text-sky-400 font-mono">ID: 849-201-360</p>
-                        </div>
-                        <button id="zoom-copy-link-btn" type="button"
-                            class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 text-xs font-semibold cursor-pointer">
-                            🔗 <span id="zoom-copy-text">Сілтемені көшіру</span>
-                        </button>
-                    </div>
-
-                    <!-- Participants Grid -->
-                    <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 my-3 overflow-y-auto">
-                        <!-- Local Camera Tile -->
-                        <div class="relative rounded-2xl bg-slate-900 border border-sky-500/40 overflow-hidden flex items-center justify-center min-h-[180px]">
+            <!-- VIEW 2: ZOOM VIDEO CONFERENCE -->
+            <div id="view-zoom" class="hidden flex-1 flex-col bg-[#0b141a] overflow-hidden">
+                <div class="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3 p-3 overflow-y-auto">
+                    <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="relative rounded-2xl bg-[#182229] border border-[#2a3942] overflow-hidden flex items-center justify-center min-h-[190px]">
                             <video id="zoom-local-video" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
-                            <div id="zoom-local-placeholder" class="flex flex-col items-center gap-2 p-4 text-center">
-                                <img id="zoom-self-avatar" src="https://placehold.co/96x96/0ea5e9/ffffff?text=ME" alt="Me"
-                                    class="w-16 h-16 rounded-full object-cover border-2 border-sky-400">
-                                <span id="zoom-self-name" class="text-xs font-bold text-white">Сіз (Ұйымдастырушы)</span>
+                            <div id="zoom-local-placeholder" class="flex flex-col items-center gap-2">
+                                <img id="zoom-self-avatar" src="https://placehold.co/80x80/0ea5e9/ffffff?text=NC" alt="" class="w-16 h-16 rounded-full object-cover border-2 border-sky-400">
+                                <span id="zoom-self-name" class="text-xs font-bold text-white">Сіз</span>
                             </div>
-                            <span class="absolute bottom-2.5 left-2.5 bg-black/65 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white">
-                                🎙️ <span id="zoom-tile-badge">Сіз</span>
-                            </span>
                         </div>
-
-                        <!-- Screen Share / Guest Stage Tile -->
-                        <div class="relative rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden flex flex-col items-center justify-center min-h-[180px] p-4 text-center">
-                            <video id="zoom-screen-video" autoplay playsinline muted class="hidden w-full h-full object-contain bg-black"></video>
-                            <div id="zoom-guest-placeholder" class="space-y-2">
-                                <div class="w-14 h-14 mx-auto rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-2xl">
-                                    🖥️
-                                </div>
-                                <p id="zoom-waiting-text" class="text-xs text-slate-400 max-w-xs">
-                                    Камераны қосыңыз немесе «Экран бөлісу» батырмасын басып көрсетілімді бастаңыз
-                                </p>
+                        <div class="relative rounded-2xl bg-[#182229] border border-[#2a3942] overflow-hidden flex items-center justify-center min-h-[190px]">
+                            <video id="zoom-screen-video" autoplay playsinline class="hidden w-full h-full object-cover"></video>
+                            <div id="zoom-guest-placeholder" class="flex flex-col items-center gap-2 text-center px-4">
+                                <span class="text-3xl">🖥️</span>
+                                <span id="zoom-screen-placeholder-text" class="text-xs text-[#8696a0]">Экран бөлісу / Конференция залы</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Zoom Bottom Controls -->
-                    <div class="flex flex-wrap items-center justify-center gap-2.5 pt-3 border-t border-slate-800">
-                        <button id="zoom-toggle-mic-btn" type="button"
-                            class="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer">
-                            🎙️ <span id="zoom-mic-label">Микрофон</span>
-                        </button>
-                        <button id="zoom-toggle-cam-btn" type="button"
-                            class="px-4 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">
-                            📹 <span id="zoom-cam-label">Камераны қосу</span>
-                        </button>
-                        <button id="zoom-share-screen-btn" type="button"
-                            class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
-                            🖥️ <span id="zoom-screen-label">Экран бөлісу</span>
-                        </button>
-                        <button id="zoom-leave-btn" type="button"
-                            class="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">
-                            🚪 <span id="zoom-leave-label">Шығу</span>
-                        </button>
+                    <div class="rounded-2xl bg-[#182229] border border-[#2a3942] flex flex-col overflow-hidden min-h-[180px]">
+                        <div id="zoom-chat-title" class="px-3 py-2 bg-[#202c33] text-xs font-bold text-sky-300 border-b border-[#2a3942]">Zoom Чат</div>
+                        <div id="zoom-chat-messages" class="flex-1 p-2.5 overflow-y-auto space-y-1.5 text-xs"></div>
+                        <form id="zoom-chat-form" class="p-2 border-t border-[#2a3942] flex gap-1.5">
+                            <input id="zoom-chat-input" type="text" placeholder="Жазу..." class="flex-1 px-2.5 py-1.5 rounded-xl bg-[#0b141a] text-xs text-white outline-none">
+                            <button type="submit" class="px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs cursor-pointer">OK</button>
+                        </form>
                     </div>
                 </div>
 
-                <!-- Zoom In-Meeting Side Chat -->
-                <div class="w-full lg:w-80 border-t lg:border-t-0 lg:border-l border-slate-800 bg-[#111827] flex flex-col h-56 lg:h-auto">
-                    <div class="px-4 py-2.5 border-b border-slate-800 text-xs font-bold text-slate-300">
-                        💬 <span id="zoom-chat-header">Конференция чаты</span>
-                    </div>
-                    <div id="zoom-chat-messages" class="flex-1 overflow-y-auto p-3 space-y-2 text-xs"></div>
-                    <form id="zoom-chat-form" class="p-2.5 border-t border-slate-800 flex gap-2">
-                        <input id="zoom-chat-input" type="text" placeholder="Бәріне жазу..."
-                            class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white outline-none">
-                        <button type="submit" class="px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs cursor-pointer">
-                            OK
-                        </button>
-                    </form>
+                <div class="p-3 bg-[#202c33] border-t border-[#2a3942] flex flex-wrap items-center justify-center gap-2">
+                    <button id="zoom-toggle-mic-btn" type="button" class="px-3.5 py-2 rounded-xl bg-[#2a3942] hover:bg-slate-600 text-xs font-bold cursor-pointer">
+                        🎙️ <span id="zoom-mic-label">Микрофон</span>
+                    </button>
+                    <button id="zoom-toggle-cam-btn" type="button" class="px-3.5 py-2 rounded-xl bg-[#2a3942] hover:bg-slate-600 text-xs font-bold cursor-pointer">
+                        📹 <span id="zoom-cam-label">Камера</span>
+                    </button>
+                    <button id="zoom-share-screen-btn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold cursor-pointer">
+                        🖥️ <span id="zoom-share-label">Экран бөлісу</span>
+                    </button>
+                    <button id="zoom-copy-link-btn" type="button" class="px-3.5 py-2 rounded-xl bg-sky-600/30 border border-sky-500/40 text-sky-300 text-xs font-bold cursor-pointer">
+                        🔗 <span id="zoom-copy-label">ID көшіру</span>
+                    </button>
+                    <button id="zoom-leave-btn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer">
+                        <span id="zoom-leave-label">Шығу</span>
+                    </button>
                 </div>
             </div>
 
-            <!-- ================================================ -->
-            <!-- SECTION C: PERSONAL PHOTO & VIDEO VAULT          -->
-            <!-- ================================================ -->
-            <div id="section-vault" class="hidden flex-1 flex flex-col bg-[#0b141a] p-4 sm:p-6 overflow-y-auto">
-                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#222e35]">
-                    <div>
-                        <h3 id="vault-title" class="text-base sm:text-lg font-bold text-white">Жеке Фото және Видео қоймасы</h3>
-                        <p id="vault-subtitle" class="text-xs text-[#8696a0]">Маңызды суреттер мен бейнежазбаларды сақтау орны</p>
-                    </div>
-                    <label class="px-4 py-2.5 rounded-2xl bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] font-bold text-xs sm:text-sm cursor-pointer transition-all flex items-center gap-2">
-                        <span>➕</span>
-                        <span id="vault-upload-btn-text">Фото / Видео қосу</span>
+            <!-- VIEW 3: PERSONAL MEDIA VAULT -->
+            <div id="view-vault" class="hidden flex-1 flex-col bg-[#0b141a] p-4 overflow-y-auto space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 id="vault-title-text" class="text-sm font-bold text-white">Жеке фото және видео қоймасы</h3>
+                    <label class="px-3.5 py-2 rounded-xl bg-[#00a884] text-[#111b21] text-xs font-bold cursor-pointer">
+                        <span id="vault-upload-label">+ Файл жүктеу</span>
                         <input id="vault-file-input" type="file" accept="image/*,video/*" multiple class="hidden">
                     </label>
                 </div>
-
-                <div id="vault-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 mt-4"></div>
-                <p id="vault-empty-text" class="text-center text-sm text-[#8696a0] my-auto py-12">
-                    Әзірге сақталған фото немесе видео жоқ. Жоғарыдағы батырма арқылы жүктеңіз.
-                </p>
+                <p id="vault-empty-text" class="text-xs text-[#8696a0]">Әзірге сақталған фото немесе видео жоқ.</p>
+                <div id="vault-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
             </div>
         </div>
     </div>
@@ -975,7 +1014,45 @@
                     peerIdCopied: 'Желілік ID көшірілді! Екінші адамға жіберіңіз.',
                     incomingCallStatus: 'Кіріс қоңырау...',
                     acceptCall: 'Жауап беру',
-                    peerConnectedToast: 'Желілік байланыс сәтті орнатылды!'
+                    peerConnectedToast: 'Желілік байланыс сәтті орнатылды!',
+                    addPeerBtn: '+ Қосу',
+                    removePeerBtn: '- Алу',
+                    friendNamePlaceholder: 'Досыңыздың аты',
+                    friendIdPlaceholder: 'Досыңыздың ID (мыс: NC-4821)',
+                    searchPlaceholder: 'Іздеу (аты немесе NC-ID)...',
+                    filterAll: 'Барлығы',
+                    msgPlaceholder: 'Хабарлама жазыңыз...',
+                    savedNotesTitle: 'Сақталған хабарламалар',
+                    savedNotesSub: 'Жеке жазбалар',
+                    qrShowHideBtn: 'QR көрсету / жасыру',
+                    regNamePlaceholder: 'Мысалы: Дінмұхаммед',
+                    logoutBtn: 'Шығу',
+                    drawerAccSec: 'Аккаунт және Бөлімдер',
+                    drawerEditProfile: 'Профильді өзгерту (Аты, Фото, Нөмір)',
+                    drawerAddContact: 'Жаңа контакт қосу (+ Қосу)',
+                    drawerZoomRoom: 'Zoom конференция залы',
+                    drawerVault: 'Сақталған медиа қоймасы',
+                    drawerQr: 'Менің QR-кодым (Бөлісу)',
+                    drawerSettingsSec: 'Толық Баптаулар (WA / TG / Zoom)',
+                    drawerLangLabel: '🌐 Тіл / Язык / Language',
+                    drawerGalaxyLabel: '🌓 Галактика фоны (Түн / Күн)',
+                    drawerChatThemeLabel: '🎨 Чат тақырыбы (Түсі)',
+                    drawerSpaceTheme: 'Космос',
+                    drawerSoundLabel: '🔔 Хабарлама дыбысы',
+                    drawerOnlineLabel: '🟢 «Желіде» мәртебесін көрсету',
+                    drawerSpeedText: '3D логотип айналу жылдамдығы',
+                    drawerClearText: 'Ағымдағы чатты тазалау',
+                    zoomScreenPlaceholder: 'Экран бөлісу / Конференция залы',
+                    zoomChatTitle: 'Zoom Чат',
+                    zoomChatPlaceholder: 'Жазу...',
+                    zoomCamLabel: 'Камера',
+                    zoomShareLabel: 'Экран бөлісу',
+                    zoomCopyLabel: 'ID көшіру',
+                    zoomLeaveLabel: 'Шығу',
+                    vaultTitle: 'Жеке фото және видео қоймасы',
+                    vaultUploadBtn: '+ Файл жүктеу',
+                    hiddenStatus: 'жасырын',
+                    historyClearedToast: '🧹 Чат тарихы тазаланды'
                 },
                 rus: {
                     settingsBtn: 'Настройки',
@@ -1015,7 +1092,45 @@
                     peerIdCopied: 'Сетевой ID скопирован! Отправьте его собеседнику.',
                     incomingCallStatus: 'Входящий звонок...',
                     acceptCall: 'Ответить',
-                    peerConnectedToast: 'Сетевое соединение установлено!'
+                    peerConnectedToast: 'Сетевое соединение установлено!',
+                    addPeerBtn: '+ Добавить',
+                    removePeerBtn: '- Удалить',
+                    friendNamePlaceholder: 'Имя друга',
+                    friendIdPlaceholder: 'ID друга (напр: NC-4821)',
+                    searchPlaceholder: 'Поиск (имя или NC-ID)...',
+                    filterAll: 'Все',
+                    msgPlaceholder: 'Напишите сообщение...',
+                    savedNotesTitle: 'Избранное (Заметки)',
+                    savedNotesSub: 'Личные записи',
+                    qrShowHideBtn: 'Показать / скрыть QR',
+                    regNamePlaceholder: 'Например: Динмухаммед',
+                    logoutBtn: 'Выйти',
+                    drawerAccSec: 'Аккаунт и Разделы',
+                    drawerEditProfile: 'Изменить профиль (Имя, Фото, Номер)',
+                    drawerAddContact: 'Добавить контакт (+ Добавить)',
+                    drawerZoomRoom: 'Конференц-зал Zoom',
+                    drawerVault: 'Хранилище медиафайлов',
+                    drawerQr: 'Мой QR-код (Поделиться)',
+                    drawerSettingsSec: 'Полные Настройки (WA / TG / Zoom)',
+                    drawerLangLabel: '🌐 Язык / Тіл / Language',
+                    drawerGalaxyLabel: '🌓 Фон галактики (Ночь / День)',
+                    drawerChatThemeLabel: '🎨 Тема чата (Цвет)',
+                    drawerSpaceTheme: 'Космос',
+                    drawerSoundLabel: '🔔 Звук уведомлений',
+                    drawerOnlineLabel: '🟢 Показывать статус «В сети»',
+                    drawerSpeedText: 'Скорость вращения 3D логотипа',
+                    drawerClearText: 'Очистить текущий чат',
+                    zoomScreenPlaceholder: 'Демонстрация экрана / Конференц-зал',
+                    zoomChatTitle: 'Zoom Чат',
+                    zoomChatPlaceholder: 'Написать...',
+                    zoomCamLabel: 'Камера',
+                    zoomShareLabel: 'Экран',
+                    zoomCopyLabel: 'Копировать ID',
+                    zoomLeaveLabel: 'Выйти',
+                    vaultTitle: 'Личное хранилище фото и видео',
+                    vaultUploadBtn: '+ Загрузить файл',
+                    hiddenStatus: 'скрыт',
+                    historyClearedToast: '🧹 История чата очищена'
                 },
                 engl: {
                     settingsBtn: 'Settings',
@@ -1055,7 +1170,45 @@
                     peerIdCopied: 'Network ID copied! Share it with the other person.',
                     incomingCallStatus: 'Incoming call...',
                     acceptCall: 'Answer',
-                    peerConnectedToast: 'Connected over network!'
+                    peerConnectedToast: 'Connected over network!',
+                    addPeerBtn: '+ Add',
+                    removePeerBtn: '- Remove',
+                    friendNamePlaceholder: 'Friend name',
+                    friendIdPlaceholder: 'Friend ID (e.g. NC-4821)',
+                    searchPlaceholder: 'Search (name or NC-ID)...',
+                    filterAll: 'All',
+                    msgPlaceholder: 'Type a message...',
+                    savedNotesTitle: 'Saved Messages',
+                    savedNotesSub: 'Personal Notes',
+                    qrShowHideBtn: 'Show / Hide QR',
+                    regNamePlaceholder: 'e.g. Dinmukhammed',
+                    logoutBtn: 'Log Out',
+                    drawerAccSec: 'Account & Sections',
+                    drawerEditProfile: 'Edit Profile (Name, Photo, Phone)',
+                    drawerAddContact: 'Add New Contact (+ Add)',
+                    drawerZoomRoom: 'Zoom Conference Room',
+                    drawerVault: 'Saved Media Vault',
+                    drawerQr: 'My QR Code (Share)',
+                    drawerSettingsSec: 'Full Settings (WA / TG / Zoom)',
+                    drawerLangLabel: '🌐 Language / Тіл / Язык',
+                    drawerGalaxyLabel: '🌓 Galaxy Background (Night / Day)',
+                    drawerChatThemeLabel: '🎨 Chat Wallpaper Theme',
+                    drawerSpaceTheme: 'Space',
+                    drawerSoundLabel: '🔔 Notification Sound',
+                    drawerOnlineLabel: '🟢 Show «Online» Status',
+                    drawerSpeedText: '3D Logo Rotation Speed',
+                    drawerClearText: 'Clear Current Chat',
+                    zoomScreenPlaceholder: 'Screen Share / Conference Room',
+                    zoomChatTitle: 'Zoom Chat',
+                    zoomChatPlaceholder: 'Write...',
+                    zoomCamLabel: 'Camera',
+                    zoomShareLabel: 'Share Screen',
+                    zoomCopyLabel: 'Copy ID',
+                    zoomLeaveLabel: 'Leave',
+                    vaultTitle: 'Personal Photo & Video Vault',
+                    vaultUploadBtn: '+ Upload File',
+                    hiddenStatus: 'hidden',
+                    historyClearedToast: '🧹 Chat history cleared'
                 }
             };
 
@@ -1130,6 +1283,62 @@
                 document.getElementById('my-peer-label').textContent = t.myPeerLabel;
                 document.getElementById('vault-empty-text').textContent = t.vaultEmpty;
 
+                // Additional UI & 3-Line Drawer translations
+                const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+                const setPh = (id, val) => { const el = document.getElementById(id); if (el) el.placeholder = val; };
+
+                setTxt('toggle-qr-btn', t.qrShowHideBtn);
+                setPh('reg-name-input', t.regNamePlaceholder);
+                setTxt('logout-account-btn', t.logoutBtn);
+                setTxt('open-add-peer-btn', t.addPeerBtn);
+                setTxt('remove-active-peer-btn', t.removePeerBtn);
+                setPh('peer-friend-name-input', t.friendNamePlaceholder);
+                setPh('peer-friend-id-input', t.friendIdPlaceholder);
+                setPh('wa-search-input', t.searchPlaceholder);
+                setTxt('filter-all-btn', t.filterAll);
+                setPh('wa-message-input', t.msgPlaceholder);
+                setTxt('mute-btn-text', t.muteBtn);
+                setTxt('end-call-text', t.endCallBtn);
+                setTxt('accept-call-text', t.acceptCall);
+
+                // Drawer items
+                setTxt('drawer-sec-acc-label', t.drawerAccSec);
+                setTxt('drawer-edit-profile-text', t.drawerEditProfile);
+                setTxt('drawer-add-contact-text', t.drawerAddContact);
+                setTxt('drawer-zoom-room-text', t.drawerZoomRoom);
+                setTxt('drawer-vault-text', t.drawerVault);
+                setTxt('drawer-qr-text', t.drawerQr);
+                setTxt('drawer-sec-settings-label', t.drawerSettingsSec);
+                setTxt('drawer-lang-label', t.drawerLangLabel);
+                setTxt('drawer-galaxy-label', t.drawerGalaxyLabel);
+                setTxt('drawer-night-text', t.nightBtn);
+                setTxt('drawer-day-text', t.dayBtn);
+                setTxt('drawer-chat-theme-label', t.drawerChatThemeLabel);
+                setTxt('drawer-bg-space-btn', t.drawerSpaceTheme);
+                setTxt('drawer-sound-label', t.drawerSoundLabel);
+                setTxt('drawer-online-label', t.drawerOnlineLabel);
+                setTxt('drawer-speed-text', t.drawerSpeedText);
+                setTxt('drawer-clear-text', t.drawerClearText);
+
+                // Zoom & Vault items
+                setTxt('zoom-screen-placeholder-text', t.zoomScreenPlaceholder);
+                setTxt('zoom-chat-title', t.zoomChatTitle);
+                setPh('zoom-chat-input', t.zoomChatPlaceholder);
+                setTxt('zoom-mic-label', isZoomMicMuted ? ('🔇 ' + t.muteBtn) : t.muteBtn);
+                setTxt('zoom-cam-label', t.zoomCamLabel);
+                setTxt('zoom-share-label', t.zoomShareLabel);
+                setTxt('zoom-copy-label', t.zoomCopyLabel);
+                setTxt('zoom-leave-label', t.zoomLeaveLabel);
+                setTxt('vault-title-text', t.vaultTitle);
+                setTxt('vault-upload-label', t.vaultUploadBtn);
+
+                // Localize self-notes default thread title
+                const selfThread = chatThreads.find((th) => th.isSelf);
+                if (selfThread) {
+                    selfThread.name = t.savedNotesTitle;
+                    selfThread.phone = t.savedNotesSub;
+                }
+
                 document.querySelectorAll('.lang-btn').forEach((btn) => {
                     if (btn.dataset.lang === lang) {
                         btn.className = 'lang-btn py-2.5 rounded-2xl border border-sky-400 bg-sky-500/20 text-sky-300 font-bold text-xs sm:text-sm transition-all cursor-pointer';
@@ -1138,7 +1347,15 @@
                     }
                 });
 
+                document.querySelectorAll('.drawer-lang-btn').forEach((b) => {
+                    b.className = b.dataset.drawerLang === lang
+                        ? 'drawer-lang-btn py-1.5 rounded-lg bg-[#00a884] text-[#111b21] text-xs font-bold cursor-pointer'
+                        : 'drawer-lang-btn py-1.5 rounded-lg bg-[#202c33] text-slate-300 text-xs font-bold cursor-pointer';
+                });
+
                 syncUserDisplay();
+                renderWhatsAppContacts(document.getElementById('wa-search-input').value);
+                renderActiveConversation();
                 if (notify) {
                     showToast('Тіл / Язык / Language: ' + lang.toUpperCase());
                 }
@@ -1279,6 +1496,10 @@
                     wsAvatar.src = registeredUser.photo;
                     wsName.textContent = registeredUser.name;
                     wsPhone.textContent = registeredUser.phone;
+                    const dAvatar = document.getElementById('drawer-user-avatar');
+                    const dName = document.getElementById('drawer-user-name');
+                    if (dAvatar) dAvatar.src = registeredUser.photo;
+                    if (dName) dName.textContent = registeredUser.name;
                     zoomAvatar.src = registeredUser.photo;
                     zoomName.textContent = registeredUser.name;
                     if (logoutBtn) logoutBtn.classList.remove('hidden');
@@ -1288,6 +1509,8 @@
                     topBadge.classList.add('hidden');
                     wsName.textContent = t.guestName;
                     wsPhone.textContent = 'NewChat • WhatsApp • Telegram • Zoom';
+                    const dName = document.getElementById('drawer-user-name');
+                    if (dName) dName.textContent = t.guestName;
                     if (logoutBtn) logoutBtn.classList.add('hidden');
                 }
             }
@@ -1671,11 +1894,28 @@
                         time: timeStr
                     });
 
+                    saveStateToLocal();
                     renderWhatsAppContacts(document.getElementById('wa-search-input').value);
                     if (activeThreadId === thread.id) {
                         renderActiveConversation();
                     } else {
                         showToast('💬 ' + senderName + ': ' + (payload.text || 'Media'));
+                    }
+
+                    const soundCheckbox = document.getElementById('drawer-sound-toggle');
+                    if (soundCheckbox && soundCheckbox.checked) {
+                        try {
+                            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(660, audioCtx.currentTime);
+                            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.start();
+                            osc.stop(audioCtx.currentTime + 0.12);
+                        } catch (e) {}
                     }
                 });
             }
@@ -1686,7 +1926,12 @@
                 const generatedId = customId || ('NC-' + Math.floor(1000 + Math.random() * 9000));
                 myPeerId = generatedId;
                 const idEl = document.getElementById('my-peer-id-text');
+                const statusDot = document.getElementById('peer-status-dot');
                 if (idEl) idEl.textContent = generatedId;
+                if (statusDot) {
+                    statusDot.textContent = '⏳ Қосылуда...';
+                    statusDot.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold';
+                }
 
                 try {
                     if (peerInstance) {
@@ -1694,12 +1939,27 @@
                         peerInstance = null;
                     }
 
-                    peerInstance = new Peer(generatedId);
+                    peerInstance = new Peer(generatedId, {
+                        host: '0.peerjs.com',
+                        port: 443,
+                        path: '/',
+                        secure: true,
+                        config: {
+                            iceServers: [
+                                { urls: 'stun:stun.l.google.com:19302' },
+                                { urls: 'stun:stun1.l.google.com:19302' },
+                                { urls: 'stun:global.stun.twilio.com:3478' }
+                            ]
+                        }
+                    });
 
                     peerInstance.on('open', (id) => {
                         myPeerId = id;
-                        const peerLabelEl = document.getElementById('my-peer-id-text');
-                        if (peerLabelEl) peerLabelEl.textContent = id;
+                        if (idEl) idEl.textContent = id;
+                        if (statusDot) {
+                            statusDot.textContent = '🟢 Онлайн';
+                            statusDot.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold';
+                        }
                     });
 
                     peerInstance.on('connection', (conn) => {
@@ -1712,6 +1972,9 @@
                         const t = translations[currentLang];
                         const callerName = (call.metadata && call.metadata.callerName) ? call.metadata.callerName : call.peer;
                         const withVideo = !!(call.metadata && call.metadata.withVideo);
+
+                        getOrCreateRemoteThread(call.peer, callerName, 'wa');
+                        renderWhatsAppContacts('');
 
                         document.getElementById('workspace-modal').classList.remove('hidden');
                         const overlay = document.getElementById('active-call-overlay');
@@ -1728,17 +1991,71 @@
                         overlay.classList.remove('hidden');
                     });
 
-                    peerInstance.on('error', () => {
-                        peerInstance = null;
+                    peerInstance.on('disconnected', () => {
+                        if (peerInstance && !peerInstance.destroyed) {
+                            try { peerInstance.reconnect(); } catch (e) {}
+                        }
+                    });
+
+                    peerInstance.on('error', (err) => {
+                        if (err && err.type === 'unavailable-id') {
+                            const fallbackId = 'NC-' + Math.floor(10000 + Math.random() * 89999);
+                            initPeerNetwork(fallbackId);
+                            return;
+                        }
+                        if (statusDot) {
+                            statusDot.textContent = '🔴 Қате';
+                            statusDot.className = 'text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold';
+                        }
                     });
                 } catch (err) {
                     peerInstance = null;
                 }
             }
 
+            function switchWorkspaceTab(tabName) {
+                const tabs = ['chats', 'zoom', 'vault'];
+                tabs.forEach((name) => {
+                    const view = document.getElementById('view-' + name);
+                    const btn = document.getElementById('tab-' + name + '-btn');
+                    if (!view || !btn) return;
+                    if (name === tabName) {
+                        view.classList.remove('hidden');
+                        view.classList.add('flex');
+                        btn.className = 'px-3 py-1.5 rounded-xl bg-[#00a884] text-[#111b21] text-xs font-bold transition-all cursor-pointer';
+                    } else {
+                        view.classList.add('hidden');
+                        view.classList.remove('flex');
+                        btn.className = 'px-3 py-1.5 rounded-xl text-[#8696a0] hover:text-white text-xs font-bold transition-all cursor-pointer';
+                    }
+                });
+            }
+
             // ==========================================
             // 5. UI EVENT BINDINGS
             // ==========================================
+            function renderSiteQrCode() {
+                const holder = document.getElementById('qr-canvas-holder');
+                const caption = document.getElementById('qr-target-caption');
+                if (!holder || typeof QRCode === 'undefined') return;
+
+                const currentHref = window.location.href;
+                const targetValue = (currentHref && currentHref.startsWith('http'))
+                    ? currentHref
+                    : ('https://dinmukhammedkanybek-oss.github.io/newchat-3d/');
+
+                holder.innerHTML = '';
+                new QRCode(holder, {
+                    text: targetValue,
+                    width: 148,
+                    height: 148,
+                    colorDark: '#030712',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+                if (caption) caption.textContent = targetValue;
+            }
+
             function initUIEvents() {
                 // Settings Modal
                 const settingsModal = document.getElementById('settings-modal');
@@ -1753,28 +2070,45 @@
                     applyGalaxyTheme('day', true);
                     saveStateToLocal();
                 });
-
                 document.querySelectorAll('.lang-btn').forEach((btn) => {
                     btn.addEventListener('click', () => {
                         applyLanguage(btn.dataset.lang, true);
                         saveStateToLocal();
                     });
                 });
-
-                const speedSlider = document.getElementById('rotation-speed-slider');
-                speedSlider.addEventListener('input', () => {
-                    autoRotateSpeed = parseFloat(speedSlider.value);
+                document.getElementById('rotation-speed-slider').addEventListener('input', (e) => {
+                    autoRotateSpeed = parseFloat(e.target.value) || 0;
                     document.getElementById('speed-value-text').textContent = autoRotateSpeed.toFixed(1) + 'x';
                     saveStateToLocal();
                 });
 
-                // Account Registration Modal
+                document.getElementById('toggle-qr-btn').addEventListener('click', () => {
+                    const box = document.getElementById('qr-code-box');
+                    const willShow = box.classList.contains('hidden');
+                    if (willShow) {
+                        renderSiteQrCode();
+                        box.classList.remove('hidden');
+                        box.classList.add('flex');
+                    } else {
+                        box.classList.add('hidden');
+                        box.classList.remove('flex');
+                    }
+                });
+
+                // Account Modal
                 const accountModal = document.getElementById('account-modal');
-                document.getElementById('open-account-btn').addEventListener('click', () => accountModal.classList.remove('hidden'));
+                document.getElementById('open-account-btn').addEventListener('click', () => {
+                    if (registeredUser) {
+                        document.getElementById('reg-name-input').value = registeredUser.name || '';
+                        document.getElementById('reg-phone-input').value = registeredUser.phone || '';
+                        document.getElementById('reg-avatar-preview').src = registeredUser.photo || pendingAvatarUrl;
+                    }
+                    accountModal.classList.remove('hidden');
+                });
                 document.getElementById('close-account-btn').addEventListener('click', () => accountModal.classList.add('hidden'));
 
                 document.getElementById('reg-avatar-input').addEventListener('change', (e) => {
-                    const file = e.target.files[0];
+                    const file = e.target.files && e.target.files[0];
                     if (!file) return;
                     const reader = new FileReader();
                     reader.onload = (ev) => {
@@ -1784,195 +2118,260 @@
                     reader.readAsDataURL(file);
                 });
 
-                document.getElementById('register-form').addEventListener('submit', (e) => {
+                document.getElementById('register-account-form').addEventListener('submit', (e) => {
                     e.preventDefault();
-                    const name = document.getElementById('reg-name-input').value.trim();
-                    const phoneDigits = document.getElementById('reg-phone-input').value.trim();
-                    if (!name || !phoneDigits) return;
+                    const nameVal = document.getElementById('reg-name-input').value.trim();
+                    const phoneVal = document.getElementById('reg-phone-input').value.trim();
+                    const passVal = document.getElementById('reg-pass-input').value;
+                    if (!nameVal || !phoneVal) return;
 
                     registeredUser = {
-                        name: name,
-                        phone: '+7 ' + phoneDigits,
+                        name: nameVal,
+                        phone: phoneVal,
+                        password: passVal,
                         photo: pendingAvatarUrl
                     };
+                    saveStateToLocal();
+                    syncUserDisplay();
+                    accountModal.classList.add('hidden');
+                    showToast(translations[currentLang].toastAccCreated);
 
-                    const cleanDigits = phoneDigits.replace(/\D/g, '');
-                    if (cleanDigits.length >= 4) {
+                    const cleanDigits = phoneVal.replace(/\D/g, '');
+                    if (cleanDigits.length >= 6) {
                         initPeerNetwork('NC-' + cleanDigits);
                     }
-
-                    saveStateToLocal();
-                    accountModal.classList.add('hidden');
-                    syncUserDisplay();
-                    renderWhatsAppContacts();
-                    renderActiveConversation();
-                    showToast(translations[currentLang].toastAccCreated);
                 });
 
                 document.getElementById('logout-account-btn').addEventListener('click', () => {
                     registeredUser = null;
-                    pendingAvatarUrl = 'https://placehold.co/96x96/0ea5e9/ffffff?text=NC';
-                    document.getElementById('reg-avatar-preview').src = pendingAvatarUrl;
-                    document.getElementById('register-form').reset();
                     saveStateToLocal();
                     syncUserDisplay();
                     accountModal.classList.add('hidden');
-                    showToast(translations[currentLang].guestName);
                 });
 
-                // Quick Emoji Insertion & Clear Chat
-                document.querySelectorAll('.quick-emoji-btn').forEach((btn) => {
-                    btn.addEventListener('click', () => {
-                        const msgInput = document.getElementById('wa-message-input');
-                        msgInput.value = (msgInput.value || '') + btn.dataset.emoji;
-                        msgInput.focus();
-                    });
-                });
-
-                document.getElementById('btn-clear-chat').addEventListener('click', () => {
-                    const thread = getActiveThread();
-                    if (!thread) return;
-                    thread.messages = [];
-                    saveStateToLocal();
-                    renderWhatsAppContacts(document.getElementById('wa-search-input').value);
-                    renderActiveConversation();
-                });
-
-                // Vault Lightbox Close
-                document.getElementById('close-vault-lightbox').addEventListener('click', () => {
-                    const lb = document.getElementById('vault-lightbox');
-                    const lbContent = document.getElementById('vault-lightbox-content');
-                    lbContent.innerHTML = '';
-                    lb.classList.add('hidden');
-                });
-
-                // Super-Chat Workspace Modal
+                // Workspace Modal & Tabs
                 const workspaceModal = document.getElementById('workspace-modal');
                 document.getElementById('open-workspace-btn').addEventListener('click', () => {
                     workspaceModal.classList.remove('hidden');
-                    renderWhatsAppContacts();
+                    renderWhatsAppContacts(document.getElementById('wa-search-input').value);
                     renderActiveConversation();
+                    renderVaultGrid();
                 });
-                document.getElementById('close-workspace-btn').addEventListener('click', () => {
-                    workspaceModal.classList.add('hidden');
+                document.getElementById('close-workspace-btn').addEventListener('click', () => workspaceModal.classList.add('hidden'));
+
+                // 3-Line Hamburger Drawer Controls
+                const wsDrawer = document.getElementById('ws-drawer-backdrop');
+                const openWsDrawer = () => {
+                    const dPeer = document.getElementById('drawer-peer-id');
+                    if (dPeer) dPeer.textContent = myPeerId || 'NC-....';
+                    syncUserDisplay();
+                    wsDrawer.classList.remove('hidden');
+                };
+                const closeWsDrawer = () => wsDrawer.classList.add('hidden');
+
+                document.getElementById('ws-hamburger-btn').addEventListener('click', openWsDrawer);
+                document.getElementById('close-ws-drawer-btn').addEventListener('click', closeWsDrawer);
+                wsDrawer.addEventListener('click', (e) => {
+                    if (e.target === wsDrawer) closeWsDrawer();
                 });
 
-                // Workspace Tabs (Chats / Zoom / Vault)
-                const tabChats = document.getElementById('tab-chats-btn');
-                const tabZoom = document.getElementById('tab-zoom-btn');
-                const tabVault = document.getElementById('tab-vault-btn');
-                const secChats = document.getElementById('section-chats');
-                const secZoom = document.getElementById('section-zoom');
-                const secVault = document.getElementById('section-vault');
-
-                function switchWorkspaceTab(tabName) {
-                    [tabChats, tabZoom, tabVault].forEach((b) => {
-                        b.className = 'px-3 py-1.5 rounded-xl text-xs font-bold text-[#aebac1] hover:text-white transition-all cursor-pointer flex items-center gap-1.5';
-                    });
-                    [secChats, secZoom, secVault].forEach((s) => s.classList.add('hidden'));
-
-                    if (tabName === 'chats') {
-                        tabChats.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-[#00a884] text-[#111b21] transition-all cursor-pointer flex items-center gap-1.5';
-                        secChats.classList.remove('hidden');
-                    } else if (tabName === 'zoom') {
-                        tabZoom.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-500 text-slate-950 transition-all cursor-pointer flex items-center gap-1.5';
-                        secZoom.classList.remove('hidden');
-                    } else if (tabName === 'vault') {
-                        tabVault.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 transition-all cursor-pointer flex items-center gap-1.5';
-                        secVault.classList.remove('hidden');
-                        renderVaultGrid();
-                    }
-                }
-
-                tabChats.addEventListener('click', () => switchWorkspaceTab('chats'));
-                tabZoom.addEventListener('click', () => switchWorkspaceTab('zoom'));
-                tabVault.addEventListener('click', () => switchWorkspaceTab('vault'));
-                document.getElementById('btn-quick-zoom').addEventListener('click', () => switchWorkspaceTab('zoom'));
-
-                // Platform Filter Pills
-                document.querySelectorAll('.filter-pill').forEach((pill) => {
-                    pill.addEventListener('click', () => {
-                        activePlatformFilter = pill.dataset.filter;
-                        document.querySelectorAll('.filter-pill').forEach((p) => {
-                            p.className = p.dataset.filter === activePlatformFilter
-                                ? 'filter-pill px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#00a884]/20 text-[#00a884] border border-[#00a884]/40 cursor-pointer'
-                                : 'filter-pill px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#202c33] text-[#8696a0] hover:text-white cursor-pointer';
-                        });
+                document.getElementById('drawer-edit-profile-btn').addEventListener('click', () => {
+                    closeWsDrawer();
+                    document.getElementById('open-account-btn').click();
+                });
+                document.getElementById('drawer-add-contact-btn').addEventListener('click', () => {
+                    closeWsDrawer();
+                    switchWorkspaceTab('chats');
+                    document.getElementById('add-peer-box').classList.remove('hidden');
+                    document.getElementById('peer-friend-name-input').focus();
+                });
+                document.getElementById('drawer-zoom-room-btn').addEventListener('click', () => {
+                    closeWsDrawer();
+                    switchWorkspaceTab('zoom');
+                });
+                document.getElementById('drawer-vault-btn').addEventListener('click', () => {
+                    closeWsDrawer();
+                    switchWorkspaceTab('vault');
+                    renderVaultGrid();
+                });
+                document.getElementById('drawer-qr-btn').addEventListener('click', () => {
+                    closeWsDrawer();
+                    settingsModal.classList.remove('hidden');
+                    const box = document.getElementById('qr-code-box');
+                    renderSiteQrCode();
+                    box.classList.remove('hidden');
+                    box.classList.add('flex');
+                });
+                document.getElementById('drawer-app-settings-btn').addEventListener('click', () => {
+                    closeWsDrawer();
+                    settingsModal.classList.remove('hidden');
+                });
+                document.getElementById('drawer-clear-history-btn').addEventListener('click', () => {
+                    const thread = getActiveThread();
+                    if (thread) {
+                        thread.messages = [];
+                        saveStateToLocal();
                         renderWhatsAppContacts(document.getElementById('wa-search-input').value);
+                        renderActiveConversation();
+                        showToast(translations[currentLang].historyClearedToast);
+                    }
+                    closeWsDrawer();
+                });
+
+                document.getElementById('drawer-copy-id-btn').addEventListener('click', () => {
+                    const temp = document.createElement('input');
+                    temp.value = myPeerId;
+                    document.body.appendChild(temp);
+                    temp.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(temp);
+                    showToast(translations[currentLang].peerIdCopied + ' (' + myPeerId + ')');
+                });
+
+                document.querySelectorAll('.drawer-lang-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const lang = btn.dataset.drawerLang;
+                        applyLanguage(lang, true);
+                        saveStateToLocal();
+                        document.querySelectorAll('.drawer-lang-btn').forEach((b) => {
+                            b.className = b.dataset.drawerLang === lang
+                                ? 'drawer-lang-btn py-1.5 rounded-lg bg-[#00a884] text-[#111b21] text-xs font-bold cursor-pointer'
+                                : 'drawer-lang-btn py-1.5 rounded-lg bg-[#202c33] text-slate-300 text-xs font-bold cursor-pointer';
+                        });
                     });
                 });
 
-                // Copy My Peer ID
-                document.getElementById('copy-my-peer-id-btn').addEventListener('click', () => {
-                    if (!myPeerId) return;
-                    const tempInput = document.createElement('input');
-                    tempInput.value = myPeerId;
-                    document.body.appendChild(tempInput);
-                    tempInput.select();
-                    document.execCommand('copy');
-                    document.body.removeChild(tempInput);
-                    showToast(translations[currentLang].peerIdCopied);
+                document.getElementById('drawer-theme-night').addEventListener('click', () => {
+                    applyGalaxyTheme('night', true);
+                    saveStateToLocal();
+                });
+                document.getElementById('drawer-theme-day').addEventListener('click', () => {
+                    applyGalaxyTheme('day', true);
+                    saveStateToLocal();
                 });
 
-                // Search & Add Contact Form
+                document.querySelectorAll('.drawer-bg-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const color = btn.dataset.chatBg;
+                        const pane = document.getElementById('wa-conversation-pane');
+                        if (pane) pane.style.backgroundColor = color;
+                        document.querySelectorAll('.drawer-bg-btn').forEach((b) => {
+                            b.style.borderColor = b === btn ? '#34d399' : '#2a3942';
+                        });
+                    });
+                });
+
+                document.getElementById('drawer-online-toggle').addEventListener('change', (e) => {
+                    const statusEl = document.getElementById('active-chat-status');
+                    if (statusEl) {
+                        statusEl.textContent = e.target.checked
+                            ? translations[currentLang].onlineStatus
+                            : translations[currentLang].hiddenStatus;
+                    }
+                });
+
+                document.getElementById('tab-chats-btn').addEventListener('click', () => switchWorkspaceTab('chats'));
+                document.getElementById('tab-zoom-btn').addEventListener('click', () => switchWorkspaceTab('zoom'));
+                document.getElementById('tab-vault-btn').addEventListener('click', () => switchWorkspaceTab('vault'));
+
+                document.getElementById('close-vault-lightbox').addEventListener('click', () => {
+                    document.getElementById('vault-lightbox').classList.add('hidden');
+                    document.getElementById('vault-lightbox-content').innerHTML = '';
+                });
+
+                // Copy My Peer ID & Add Friend Peer ID
+                document.getElementById('copy-my-peer-btn').addEventListener('click', () => {
+                    const temp = document.createElement('input');
+                    temp.value = myPeerId;
+                    document.body.appendChild(temp);
+                    temp.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(temp);
+                    showToast(translations[currentLang].peerIdCopied + ' (' + myPeerId + ')');
+                });
+
+                document.getElementById('open-add-peer-btn').addEventListener('click', () => {
+                    document.getElementById('add-peer-box').classList.toggle('hidden');
+                });
+
+                document.getElementById('remove-active-peer-btn').addEventListener('click', () => {
+                    const thread = getActiveThread();
+                    if (!thread || thread.isSelf) {
+                        showToast('⚠️ Жеке жазбаларды өшіруге болмайды, басқа контактіні таңдаңыз');
+                        return;
+                    }
+                    const removedName = thread.name;
+                    if (thread.phone && dataConnections[thread.phone]) {
+                        try { dataConnections[thread.phone].close(); } catch (e) {}
+                        delete dataConnections[thread.phone];
+                    }
+                    chatThreads = chatThreads.filter((th) => th.id !== thread.id);
+                    activeThreadId = chatThreads[0] ? chatThreads[0].id : 'self-notes';
+                    saveStateToLocal();
+                    renderWhatsAppContacts(document.getElementById('wa-search-input').value);
+                    renderActiveConversation();
+                    showToast('🗑️ Контакт алынды: ' + removedName);
+                });
+
+                document.getElementById('connect-peer-btn').addEventListener('click', async () => {
+                    const rawId = document.getElementById('peer-friend-id-input').value.trim();
+                    const friendName = document.getElementById('peer-friend-name-input').value.trim();
+                    if (!rawId) return;
+
+                    if (rawId === myPeerId) {
+                        showToast('Өз ID-іңізді емес, екінші адамның NC-ID нөмірін енгізіңіз');
+                        return;
+                    }
+
+                    const thread = getOrCreateRemoteThread(rawId, friendName || rawId, 'wa');
+                    activeThreadId = thread.id;
+                    document.getElementById('add-peer-box').classList.add('hidden');
+                    document.getElementById('peer-friend-id-input').value = '';
+                    document.getElementById('peer-friend-name-input').value = '';
+
+                    saveStateToLocal();
+                    renderWhatsAppContacts('');
+                    renderActiveConversation();
+
+                    document.getElementById('wa-sidebar').classList.add('hidden', 'md:flex');
+                    document.getElementById('wa-conversation-pane').classList.remove('hidden');
+                    document.getElementById('wa-conversation-pane').classList.add('flex');
+
+                    const conn = await ensurePeerConnection(rawId);
+                    if (conn) {
+                        showToast(translations[currentLang].peerConnectedToast);
+                    } else {
+                        showToast('Контакт қосылды. Екінші адам сайтты ашып тұрғанын тексеріңіз.');
+                    }
+                });
+
+                // Search & Platform Filters
                 const searchInput = document.getElementById('wa-search-input');
                 searchInput.addEventListener('input', () => renderWhatsAppContacts(searchInput.value));
 
-                const addContactForm = document.getElementById('wa-add-contact-form');
-                document.getElementById('wa-toggle-add-contact-btn').addEventListener('click', () => {
-                    addContactForm.classList.toggle('hidden');
+                document.querySelectorAll('.platform-filter-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        activePlatformFilter = btn.dataset.platform;
+                        document.querySelectorAll('.platform-filter-btn').forEach((b) => {
+                            b.className = b.dataset.platform === activePlatformFilter
+                                ? 'platform-filter-btn py-1 rounded-lg bg-[#00a884] text-[#111b21] cursor-pointer'
+                                : 'platform-filter-btn py-1 rounded-lg bg-[#202c33] text-[#8696a0] cursor-pointer';
+                        });
+                        renderWhatsAppContacts(searchInput.value);
+                    });
                 });
 
-                addContactForm.addEventListener('submit', (e) => {
-                    e.preventDefault();
-                    const cName = document.getElementById('wa-new-contact-name').value.trim();
-                    const cPhone = document.getElementById('wa-new-contact-phone').value.trim();
-                    const chosenType = addContactForm.querySelector('input[name="threadType"]:checked').value;
-                    if (!cName || !cPhone) return;
-
-                    const initial = cName.charAt(0).toUpperCase();
-                    const newThread = {
-                        id: 'thread-' + Date.now(),
-                        platform: chosenType,
-                        isSelf: false,
-                        name: cName,
-                        phone: cPhone,
-                        avatar: `https://placehold.co/80x80/${chosenType === 'tg' ? '0284c7' : '00a884'}/ffffff?text=${encodeURIComponent(initial)}`,
-                        messages: []
-                    };
-
-                    chatThreads.unshift(newThread);
-                    activeThreadId = newThread.id;
-                    activePlatformFilter = 'all';
-                    saveStateToLocal();
-
-                    if (peerInstance && cPhone && !cPhone.startsWith('@')) {
-                        try {
-                            const conn = peerInstance.connect(cPhone);
-                            conn.on('open', () => {
-                                bindDataConnection(conn);
-                                showToast(translations[currentLang].peerConnectedToast);
-                            });
-                        } catch (err) {}
-                    }
-
-                    document.getElementById('wa-new-contact-name').value = '';
-                    document.getElementById('wa-new-contact-phone').value = '';
-                    addContactForm.classList.add('hidden');
-                    renderWhatsAppContacts();
-                    renderActiveConversation();
-                });
-
-                document.getElementById('wa-mobile-back-btn').addEventListener('click', () => {
-                    document.getElementById('wa-conversation-pane').classList.add('hidden');
+                document.getElementById('mobile-back-chats-btn').addEventListener('click', () => {
                     document.getElementById('wa-sidebar').classList.remove('hidden');
+                    document.getElementById('wa-conversation-pane').classList.add('hidden');
+                    document.getElementById('wa-conversation-pane').classList.remove('flex');
                 });
 
-                // Send Text Message
-                document.getElementById('wa-message-form').addEventListener('submit', (e) => {
+                // Send Text Message (Local + Real-Time PeerJS Network)
+                document.getElementById('wa-send-form').addEventListener('submit', async (e) => {
                     e.preventDefault();
-                    const chatInput = document.getElementById('wa-message-input');
-                    const text = chatInput.value.trim();
+                    const msgInput = document.getElementById('wa-message-input');
+                    const text = msgInput.value.trim();
                     if (!text) return;
 
                     const thread = getActiveThread();
@@ -1984,76 +2383,62 @@
                         text: text,
                         time: timeStr
                     });
+
+                    msgInput.value = '';
                     saveStateToLocal();
-
-                    const remoteId = (thread.phone || '').trim();
-                    if (peerInstance && remoteId && !thread.isSelf) {
-                        let conn = dataConnections[remoteId];
-                        const payload = {
-                            senderName: (registeredUser && registeredUser.name) ? registeredUser.name : myPeerId,
-                            platform: thread.platform,
-                            text: text
-                        };
-                        if (conn && conn.open) {
-                            conn.send(payload);
-                        } else {
-                            conn = peerInstance.connect(remoteId);
-                            conn.on('open', () => {
-                                bindDataConnection(conn);
-                                conn.send(payload);
-                            });
-                        }
-                    }
-
-                    chatInput.value = '';
                     renderWhatsAppContacts(searchInput.value);
                     renderActiveConversation();
-                });
 
-                // Voice Message Recording Button
-                const voiceBtn = document.getElementById('wa-voice-record-btn');
-                voiceBtn.addEventListener('click', async () => {
-                    if (!isRecordingVoice) {
-                        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
-                            showToast(translations[currentLang].cameraFallback);
-                            return;
-                        }
-                        try {
-                            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                            audioChunks = [];
-                            mediaRecorder = new MediaRecorder(stream);
-                            mediaRecorder.ondataavailable = (ev) => {
-                                if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
-                            };
-                            mediaRecorder.onstop = () => {
-                                stream.getTracks().forEach((tr) => tr.stop());
-                                const blob = new Blob(audioChunks, { type: 'audio/webm' });
-                                const audioUrl = URL.createObjectURL(blob);
-                                const thread = getActiveThread();
-                                const now = new Date();
-                                const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
-                                thread.messages.push({
-                                    outgoing: true,
-                                    text: '🎤 Дауыстық хабарлама',
-                                    audioUrl: audioUrl,
-                                    time: timeStr
-                                });
-                                renderWhatsAppContacts(searchInput.value);
-                                renderActiveConversation();
-                            };
-                            mediaRecorder.start();
-                            isRecordingVoice = true;
-                            voiceBtn.classList.add('bg-rose-600', 'text-white', 'animate-pulse');
-                        } catch (err) {
-                            showToast(translations[currentLang].cameraFallback);
-                        }
-                    } else {
-                        isRecordingVoice = false;
-                        voiceBtn.classList.remove('bg-rose-600', 'text-white', 'animate-pulse');
-                        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-                            mediaRecorder.stop();
+                    if (thread && !thread.isSelf && thread.phone) {
+                        const conn = await ensurePeerConnection(thread.phone.trim());
+                        if (conn && conn.open) {
+                            conn.send({
+                                text: text,
+                                senderName: (registeredUser && registeredUser.name) ? registeredUser.name : myPeerId,
+                                platform: thread.platform || 'wa'
+                            });
+                        } else {
+                            showToast('⚠️ Сұхбаттасушы желіде емес немесе ID қате');
                         }
                     }
+                });
+
+                // Send Media Attachment in Chat
+                document.getElementById('chat-media-input').addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = async (ev) => {
+                        const mediaUrl = ev.target.result;
+                        const thread = getActiveThread();
+                        const now = new Date();
+                        const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+
+                        thread.messages.push({
+                            outgoing: true,
+                            text: '',
+                            mediaUrl: mediaUrl,
+                            mediaType: file.type,
+                            time: timeStr
+                        });
+                        saveStateToLocal();
+                        renderWhatsAppContacts(searchInput.value);
+                        renderActiveConversation();
+
+                        if (thread && !thread.isSelf && thread.phone) {
+                            const conn = await ensurePeerConnection(thread.phone.trim());
+                            if (conn && conn.open) {
+                                conn.send({
+                                    text: '',
+                                    mediaUrl: mediaUrl,
+                                    mediaType: file.type,
+                                    senderName: (registeredUser && registeredUser.name) ? registeredUser.name : myPeerId,
+                                    platform: thread.platform || 'wa'
+                                });
+                            }
+                        }
+                    };
+                    reader.readAsDataURL(file);
                 });
 
                 // Send Media Attachment in Chat
